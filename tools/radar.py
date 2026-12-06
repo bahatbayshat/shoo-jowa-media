@@ -77,6 +77,18 @@ STOP = set("the a an and or of to in on for with from by at as is are be this th
            "were not but than then".split())
 
 
+try:  # Google Trends demand signal (tools/trends.py); fetched next to radar.py when run standalone
+    import importlib.util, os as _os, sys as _sys, urllib.request as _u
+    _here = _os.path.dirname(_os.path.abspath(__file__))
+    _tp = _os.path.join(_here, "trends.py")
+    if not _os.path.exists(_tp):
+        _tp = "/tmp/juwwa_trends.py"
+        open(_tp, "wb").write(_u.urlopen("https://raw.githubusercontent.com/bahatbayshat/shoo-jowa-media/main/tools/trends.py", timeout=20).read())
+    _spec = importlib.util.spec_from_file_location("trends", _tp); trends = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(trends)
+except Exception:
+    trends = None
+
+
 def fetch(url, timeout=25):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
         return r.read().decode("utf-8", "ignore")
@@ -243,6 +255,8 @@ def gather(hours):
         futs = {pool.submit(f, n, u): n for f, n, u in jobs}
         futs[pool.submit(src_hn, hours)] = "Hacker News"
         futs[pool.submit(src_anthropic, hours)] = "Anthropic"
+        if trends is not None:
+            futs[pool.submit(trends.src_trends, hours)] = "Google Trends"
         for f, n in futs.items():
             try:
                 items += f.result()
