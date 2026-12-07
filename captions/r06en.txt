@@ -1,0 +1,17 @@
+Why can't your phone see you when you wear gloves? The answer is under the glass 👆
+
+Inside a touchscreen:
+• A transparent grid of hair-thin conductive lines: rows and columns.
+• The phone sends a signal along the rows and measures it in the columns, at every crossing.
+• Your finger is grounded through your body, so it pulls away part of that signal. The signal drops at the nearest crossing: that's where you touched.
+• Each crossing is measured on its own, so the screen can see several fingers at once.
+• A regular glove insulates, so it pulls nothing away. Touchscreen gloves have conductive thread at the fingertips.
+• A water drop conducts, so it can read as a touch. But it isn't grounded, so newer phones can usually tell it apart.
+
+📚 Sources:
+- US patents on capacitive touchscreens: US 9715319, US 9798432, US 9046962
+- Inside Science (AIP): Why does water confuse my touch screen?
+- Popular Science: Why does a drop of water confuse my touchscreen?
+- Xiaomi support: thick gloves and water on the screen
+
+#touchscreen #howitworks #tech #science #smartphone
