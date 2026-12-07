@@ -21,3 +21,9 @@ No logo colours: picks a per-reel accent palette from a curated library (the yel
 
     python3 tools/studio/palette.py pick --reel R07 --clips assets/*.mp4 --apply index.html
     python3 tools/studio/palette.py restyle index.html --name ion-cyan
+
+## music_director.py
+Per-video music integration: `brief` writes an ElevenLabs music prompt timed to the edit (hook, whisper drop, impacts, riser, loop ending); `pick` scores candidate tracks on beat-to-cut alignment (best start offset), energy contour vs the edit, section boundaries near key moments, voice clarity in the 1-4 kHz band after ducking, loopability and vocals.
+
+    python3 tools/studio/music_director.py brief timeline.json
+    python3 tools/studio/music_director.py pick timeline.json voice.wav m0.wav m1.wav m2.wav m3.wav
