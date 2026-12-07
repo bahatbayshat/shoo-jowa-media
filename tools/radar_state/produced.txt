@@ -1,3 +1,4 @@
 # Events already turned into a breaking reel. One reel per event: skip any radar event whose key or URL appears here.
 # key	event_date	reel	published_utc	permalink
 joint-statement-cryptography	2026-12-05	B01	2026-12-06T18:02:24Z	https://www.instagram.com/reel/Dgnc1uSTTpq/
+memory-chip-shortage-ai	2026-12-07	R07	2026-12-07T17:34:38Z	https://www.instagram.com/reel/Dgp-c5ZNbMi/
