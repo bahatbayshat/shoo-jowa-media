@@ -15,3 +15,9 @@ tested on real footage before it is used in a reel.
 Editing guidance from the skill and prompt repositories is pulled per reel with
 `pbank brief` (hook, pacing, captions, camera, transitions, sound, ending facets), and
 `pbank refresh` updates every source before each production run.
+
+## palette.py (visual_system v4)
+No logo colours: picks a per-reel accent palette from a curated library (the yellow-green band around the logo lime is banned), scored on caption contrast, harmony with the reel's own footage, and novelty versus the last reels (log: tools/radar_state/palette_log.json).
+
+    python3 tools/studio/palette.py pick --reel R07 --clips assets/*.mp4 --apply index.html
+    python3 tools/studio/palette.py restyle index.html --name ion-cyan
