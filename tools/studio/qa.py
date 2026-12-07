@@ -2,8 +2,9 @@
 
   python3 qa.py reel.mp4 [--caption caption.txt] [--max-mb 19]
 Gates: 1080x1920 at 30 fps; 3-90 s; -15..-13 LUFS and true peak <= -1 dBTP; no more than
-3 flashes in any second (WCAG 2.3.1 photosensitivity); moov atom first (fast start);
-file small enough for the media host; no engagement asks in the caption.
+3 flashes in any second (WCAG 2.3.1 photosensitivity); a visual change at least every 4 s (no static
+stretch, short-form pacing research 2026); moov atom first (fast start); file small enough for the media host;
+caption: no engagement asks, at most 5 hashtags (Instagram limit since Dec 2025), a keyword first line.
 """
 import argparse, json, re, subprocess, sys
 import cv2, numpy as np
@@ -31,17 +32,34 @@ def loudness(path):
     return i, tp
 
 
-def flashes(path):
-    """Max flashes in any 1 s window: a flash = a luma swing of 10%+ that reverses direction."""
+def frames(path):
     cap = cv2.VideoCapture(path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    lum = []
+    g = []
     while True:
         ok, f = cap.read()
         if not ok:
             break
-        lum.append(cv2.cvtColor(cv2.resize(f, (90, 160)), cv2.COLOR_BGR2GRAY).mean() / 255)
-    lum = np.array(lum)
+        g.append(cv2.cvtColor(cv2.resize(f, (90, 160)), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255)
+    return fps, g
+
+
+def static_gap(fps, g, thr=0.05):
+    """Longest stretch (s) without a visual change event. An event fires when the frame has drifted from the
+    frame at the previous event by a mean absolute difference >= thr (cuts, camera moves, graphics, captions)."""
+    if not g:
+        return 0.0
+    ref, last, worst = g[0], 0, 0
+    for k in range(1, len(g)):
+        if np.abs(g[k] - ref).mean() >= thr:
+            worst = max(worst, k - last); ref, last = g[k], k
+    worst = max(worst, len(g) - 1 - last)
+    return worst / fps
+
+
+def flashes(fps, g):
+    """Max flashes in any 1 s window: a flash = a luma swing of 10%+ that reverses direction."""
+    lum = np.array([x.mean() for x in g])
     d = np.diff(lum)
     big = np.where(np.abs(d) >= 0.10)[0]
     events, last = [], 0
@@ -62,19 +80,27 @@ def faststart(path):
 
 def run(path, caption=None, max_mb=19.0):
     p, (i, tp) = probe(path), loudness(path)
+    fps, g = frames(path)
+    gap = static_gap(fps, g)
     res = {
         "format_1080x1920_30fps": p["w"] == 1080 and p["h"] == 1920 and abs(p["fps"] - 30) < 0.1,
         "duration_3_90s": 3 <= p["dur"] <= 90,
         "audio_present": p["audio"],
         "loudness_-15_-13_LUFS": -15 <= i <= -13,
         "true_peak_<=-1": tp <= -1.0,
-        "flashes_<=3_per_s": flashes(path) <= 3,
+        "flashes_<=3_per_s": flashes(fps, g) <= 3,
+        "visual_change_every_<=4s": gap <= 4.0,
         "faststart": faststart(path),
         f"size_<={max_mb}MB": p["mb"] <= max_mb,
     }
     if caption:
-        res["caption_no_engagement_ask"] = not ASK.search(open(caption, encoding="utf-8").read())
-    return {"file": path, "measured": {**p, "lufs": i, "true_peak": tp}, "gates": res, "pass": all(res.values())}
+        cap = open(caption, encoding="utf-8").read()
+        first = cap.strip().splitlines()[0] if cap.strip() else ""
+        res["caption_no_engagement_ask"] = not ASK.search(cap)
+        res["caption_hashtags_<=5"] = len(re.findall(r"(?<!\w)#\w+", cap)) <= 5
+        res["caption_keyword_first_line"] = 0 < len(first) <= 150 and not first.startswith("#")
+    return {"file": path, "measured": {**p, "lufs": i, "true_peak": tp, "longest_static_s": round(gap, 2)},
+            "gates": res, "pass": all(res.values())}
 
 
 if __name__ == "__main__":
