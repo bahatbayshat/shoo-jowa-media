@@ -163,8 +163,12 @@ def line_metrics(x, s, e, register):
 
 def judge(m, register, lang, match):
     flags, score = [], 0.0
-    if match < 0.9:
+    # v1.1: Arabic ASR spelling drift (hamza/ta-marbuta/shadda) produced false "misread" rejects on R08/R09;
+    # a real misread is rare and differs between takes, so hard-reject only on a very low match.
+    if match < 0.5:
         flags.append(f"REJECT misread ({match:.2f})"); score -= 10
+    elif match < 0.85:
+        flags.append(f"REVIEW asr-mismatch ({match:.2f}): verify by ear/transcript"); score -= 1
     if register != "whispers":
         sd = m.get("f0_sd_st")
         if sd is None:
@@ -206,7 +210,7 @@ def stereotype(chosen):
 
 
 # ---------------------------------------------------------------- picking
-def pick(script, takes, out, lang="ar", report=None):
+def pick(script, takes, out, lang="ar", report=None, force=None):
     lines = plan(parse_script(script))
     prompt = " ".join(l["text"] for l in lines)
     data = []
@@ -224,6 +228,10 @@ def pick(script, takes, out, lang="ar", report=None):
             per.append({**m, "score": sc, "flags": fl, "s": words[a]["s"], "e": words[b]["e"], "match": round(match, 2)})
         data.append({"path": path, "x": x, "per": per})
     choice = [int(np.argmax([d["per"][i]["score"] for d in data])) for i in range(len(lines))]
+    # v1.1: --force "lineIndex:takeIndex,..." overrides the pick after a human/transcript check
+    for part in (force or "").split(","):
+        if ":" in part:
+            li, ti = part.split(":"); choice[int(li)] = int(ti)
     # splice: each line runs from the midpoint of the pause before it to the midpoint of the pause after it
     pieces = []
     for i, k in enumerate(choice):
@@ -261,13 +269,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("plan"); a.add_argument("script"); a.add_argument("--lang", default="ar")
-    b = sub.add_parser("pick"); b.add_argument("script"); b.add_argument("takes", nargs="+"); b.add_argument("--out", required=True)
+    b = sub.add_parser("pick"); b.add_argument("script"); b.add_argument("takes", nargs="+"); b.add_argument("--out", required=True); b.add_argument("--force", default=None)
     b.add_argument("--lang", default="ar"); b.add_argument("--report")
     args = ap.parse_args()
     if args.cmd == "plan":
         print(tagged_text(plan(parse_script(args.script))))
     else:
-        r = pick(args.script, args.takes, args.out, args.lang, args.report)
+        r = pick(args.script, args.takes, args.out, args.lang, args.report, args.force)
         for ln in r["lines"]:
             print(f"{ln['register']:10s} {ln['take'].split('/')[-1]:12s} sd={ln.get('f0_sd_st')} rate={ln.get('syl_per_s')} "
                   f"score={ln['score']} {' | '.join(ln['flags'])}  {ln['text']}")
