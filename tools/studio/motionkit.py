@@ -879,22 +879,163 @@ def shield_draw(m, id, x, y, s, t, check=True):
     m.use("shield_draw")
 
 
+# ------------------------------------------------------------------ moves (first used in R12, format B "صح أم خطأ؟")
+def phone_sink(m, id, x, y, t0, t1, w=230, drop=300):
+    """An outlined phone that tilts and sinks out of sight between t0 and t1: buried."""
+    h = int(w * 2.05)
+    m.add(f'<svg id="{id}" class="g" style="left:{x - w // 2}px;top:{y - h // 2}px;width:{w}px;height:{h}px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))" viewBox="0 0 {w} {h}" data-layout-allow-overflow>'
+          f'<rect x="8" y="8" width="{w - 16}" height="{h - 16}" rx="{w * 0.16:.0f}" fill="rgba(10,10,12,.55)" stroke="var(--ink)" stroke-width="10"/>'
+          f'<rect x="{w * 0.34:.0f}" y="26" width="{w * 0.32:.0f}" height="16" rx="8" fill="var(--ink)"/>'
+          f'<rect x="{w * 0.40:.0f}" y="{h - 32}" width="{w * 0.20:.0f}" height="10" rx="5" fill="var(--al)"/></svg>',
+          [f'tl.fromTo("#{id}",{{opacity:0,y:-60,rotation:-8}},{{opacity:1,y:0,rotation:-8,duration:0.2,ease:"power2.out"}},{t0:.3f});',
+           f'tl.to("#{id}",{{y:{drop},rotation:-20,duration:{t1 - t0 - 0.21:.3f},ease:"power1.in"}},{t0 + 0.201:.3f});',
+           f'tl.to("#{id}",{{opacity:0,duration:0.28}},{t1 - 0.3:.3f});'])
+    m.sfx(t0 + 0.2, noise(max(0.3, t1 - t0 - 0.2), 900, 5000, 0.1, 0.3), 0.05)
+    m.use("phone_sink")
+
+
+def drops_pull(m, id, x, y, t0, t1, n=4, spread=260, color="var(--a)", size=1.0):
+    """Water drops that fall to one point (x, y) and shrink away one after another: 'it pulls the water in'
+    (use it for a belief being shown, then answer it)."""
+    drop = "M0 -34 C18 -8 26 6 26 18 A26 26 0 1 1 -26 18 C-26 6 -18 -8 0 -34 Z"
+    step = (t1 - t0) / n; els, js = "", [f'tl.set("#{id}",{{opacity:1}},{t0:.3f});']
+    for k in range(n):
+        dx = int((k - (n - 1) / 2) * spread / max(1, n - 1)); tk = t0 + k * step
+        els += f'<path id="{id}d{k}" d="{drop}" fill="{color}" stroke="rgba(10,10,12,.55)" stroke-width="3" opacity="0"/>'
+        js += [f'tl.set("#{id}d{k}",{{opacity:1}},{tk:.3f});',
+               f'tl.fromTo("#{id}d{k}",{{x:{dx},y:-230,scale:{size}}},{{x:{dx * 0.25:.0f},y:0,scale:{size},duration:{step * 0.7:.3f},ease:"power2.in",immediateRender:false}},{tk:.3f});',
+               f'tl.to("#{id}d{k}",{{scale:0,opacity:0,duration:{step * 0.25:.3f},ease:"power2.in",transformOrigin:"50% 50%"}},{tk + step * 0.7 + 0.001:.3f});']
+        m.sfx(tk + step * 0.7, tone(1300, 0.08, 45, f2=700), 0.05)
+    m.add(f'<svg id="{id}" class="g" style="left:{x - 200}px;top:{y - 280}px;width:400px;height:340px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))" viewBox="-200 -280 400 340" data-layout-allow-overflow>{els}</svg>', js)
+    m.use("drops_pull")
+
+
+def verdict_stamp(m, id, x, y, t, text="خطأ", ok=False, s=1.0, hold=None):
+    """A rubber-stamp verdict that slams onto the picture: alert colour for wrong, accent for right. hold = the
+    time it leaves again (None: it stays)."""
+    col = "var(--a)" if ok else "var(--al)"; w, h, b = int(430 * s), int(210 * s), int(12 * s)
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - w // 2}px;top:{y - h // 2}px;width:{w}px;height:{h}px;opacity:0;border:{b}px solid {col};border-radius:{int(34 * s)}px;'
+          f'background:rgba(10,10,12,.66);color:{col};font-size:{int(124 * s)}px;font-weight:700;line-height:{int((h - 2 * b) * 0.93)}px;text-align:center;direction:rtl;'
+          f'box-shadow:0 14px 40px rgba(0,0,0,.55)">{text}</div>',
+          [f'tl.fromTo("#{id}",{{opacity:0,scale:2.3,rotation:-16}},{{opacity:1,scale:1,rotation:-7,duration:0.16,ease:"power3.in"}},{t:.3f});',
+           f'tl.fromTo("#{id}",{{y:0}},{{y:10,duration:0.05,yoyo:true,repeat:1,ease:"sine.inOut",immediateRender:false}},{t + 0.17:.3f});'])
+    if hold:
+        m.add(js=f'tl.to("#{id}",{{opacity:0,duration:0.15}},{hold:.3f});')
+    m.sfx(t + 0.14, thud(), 0.75 * min(1, s)); m.sfx(t + 0.14, click(), 0.5 * min(1, s))
+    m.sfx(t + 0.2, tone(880, 0.35, 8, f2=1320) if ok else tone(220, 0.3, 9, f2=150), 0.08 * min(1, s))
+    m.use("verdict_stamp")
+
+
+def particle_stream(m, id, x1, y1, t0, t1, n=26, seed=7, reach=420):
+    """Small pale particles that drift in from above and vanish into one point (x1, y1), which pulses in the alert
+    colour: fine grit getting into an opening."""
+    rnd = random.Random(seed); els, js = "", [f'tl.set("#{id}",{{opacity:1}},{t0:.3f});']
+    span = t1 - t0 - 0.6
+    for k in range(n):
+        a = rnd.uniform(-2.6, -0.5); r = rnd.uniform(0.55, 1.0) * reach
+        sx, sy = r * math.cos(a), r * math.sin(a); tk = round(t0 + span * k / n, 3); d = round(rnd.uniform(0.45, 0.6), 2); rr = rnd.uniform(10, 17)
+        els += f'<ellipse id="{id}p{k}" cx="0" cy="0" rx="{rr:.1f}" ry="{rr * 0.55:.1f}" fill="#f6f1e4" stroke="rgba(10,10,12,.5)" stroke-width="2" transform="rotate({rnd.uniform(-40, 40):.0f})" opacity="0"/>'
+        js += [f'tl.set("#{id}p{k}",{{opacity:1}},{tk:.3f});',
+               f'tl.fromTo("#{id}p{k}",{{x:{sx:.0f},y:{sy:.0f}}},{{x:0,y:0,duration:{d:.2f},ease:"power1.in",immediateRender:false}},{tk:.3f});',
+               f'tl.set("#{id}p{k}",{{opacity:0}},{tk + d + 0.012:.3f});']
+    els += f'<circle id="{id}R" cx="0" cy="0" r="70" fill="rgba(var(--alr),.16)" stroke="var(--al)" stroke-width="14" opacity="0"/>'
+    js += [f'tl.fromTo("#{id}R",{{opacity:0}},{{opacity:1,duration:0.2}},{t0 + 0.45:.3f});',
+           f'tl.fromTo("#{id}R",{{scale:0.8,transformOrigin:"50% 50%"}},{{scale:1.35,duration:0.4,ease:"sine.inOut",yoyo:true,repeat:{max(1, int(span / 0.4))},immediateRender:false}},{t0 + 0.45:.3f});']
+    m.add(f'<svg id="{id}" class="g" style="left:{x1 - reach}px;top:{y1 - reach}px;width:{2 * reach}px;height:{2 * reach}px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))" viewBox="{-reach} {-reach} {2 * reach} {2 * reach}" data-layout-allow-overflow>{els}</svg>', js)
+    for k in range(0, n, 3):
+        m.sfx(t0 + span * k / n + 0.45, noise(0.05, 3000, 9000, 0.002, 0.04), 0.05)
+    m.use("particle_stream")
+
+
+def big_mark(m, id, x, y, t, glyph="؟", size=420, alert=False):
+    """One huge glyph that pops in and breathes once: a question mark for a second hook."""
+    col = "var(--al)" if alert else "var(--a)"
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - size // 2}px;top:{y - size // 2}px;width:{size}px;height:{size}px;opacity:0;color:{col};font-size:{size}px;font-weight:700;'
+          f'line-height:{size}px;text-align:center;text-shadow:0 10px 40px rgba(0,0,0,.75)">{glyph}</div>',
+          [f'tl.fromTo("#{id}",{{opacity:0,scale:0.3,rotation:-25}},{{opacity:1,scale:1,rotation:0,duration:0.28,ease:"back.out(2.4)"}},{t:.3f});',
+           f'tl.fromTo("#{id}",{{y:0}},{{y:-18,duration:0.4,ease:"sine.inOut",yoyo:true,repeat:1,immediateRender:false}},{t + 0.3:.3f});'])
+    m.sfx(t, tone(660, 0.25, 10, f2=990), 0.07)
+    m.use("big_mark")
+
+
+def drip_fall(m, id, x, y, times, fall=330, color="var(--a)", size=1.0):
+    """Drops that leave one point (x, y) and fall, each at its own time, beside an arrow that draws itself downward."""
+    drop = "M0 -30 C16 -6 22 6 22 16 A22 22 0 1 1 -22 16 C-22 6 -16 -6 0 -30 Z"
+    els, js = "", [f'tl.set("#{id}",{{opacity:1}},{times[0] - 0.1:.3f});']
+    for k, tk in enumerate(times):
+        els += f'<path id="{id}d{k}" d="{drop}" fill="{color}" stroke="rgba(10,10,12,.55)" stroke-width="3" opacity="0"/>'
+        js += [f'tl.fromTo("#{id}d{k}",{{opacity:0,y:0,scale:{0.4 * size:.2f},transformOrigin:"50% 0%"}},{{opacity:1,y:26,scale:{size},duration:0.12,ease:"power1.out"}},{tk:.3f});',
+               f'tl.to("#{id}d{k}",{{y:{fall},duration:0.42,ease:"power2.in"}},{tk + 0.121:.3f});',
+               f'tl.to("#{id}d{k}",{{opacity:0,duration:0.1}},{tk + 0.45:.3f});']
+        m.sfx(tk + 0.5, tone(1400, 0.08, 45, f2=800), 0.06)
+    els += (f'<path id="{id}A" d="M84 40 V{fall - 60} M58 {fall - 96} L84 {fall - 60} L110 {fall - 96}" fill="none" stroke="var(--ink)" stroke-width="18" '
+            f'stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>')
+    js.append(f'tl.to("#{id}A",{{strokeDashoffset:0,duration:0.35,ease:"power2.out"}},{times[0]:.3f});')
+    m.add(f'<svg id="{id}" class="g" style="left:{x - 60}px;top:{y - 40}px;width:220px;height:{fall + 80}px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))" viewBox="-60 -40 220 {fall + 80}" data-layout-allow-overflow>{els}</svg>', js)
+    m.use("drip_fall")
+
+
+def air_lines(m, id, x, y, w, t0, t1, n=4, gap=92):
+    """Wavy lines of moving air that travel across a zone, right to left, from t0 to t1."""
+    els, js = "", [f'tl.fromTo("#{id}",{{opacity:0}},{{opacity:1,duration:0.25}},{t0:.3f});']
+    seg = w / 4
+    for k in range(n):
+        yy = k * gap + 40
+        d = f"M{w} {yy} " + " ".join(f"q{-seg / 2:.0f} {-22 if j % 2 == 0 else 22} {-seg:.0f} 0" for j in range(4))
+        els += (f'<path id="{id}l{k}" d="{d}" fill="none" stroke="var(--a)" stroke-width="12" opacity="{0.95 - 0.15 * k:.2f}" '
+                f'pathLength="1" stroke-dasharray="0.45 0.55" stroke-dashoffset="0.45"/>')
+        js.append(f'tl.fromTo("#{id}l{k}",{{strokeDashoffset:0.45}},{{strokeDashoffset:{-(2 + k % 2) - 0.55:.2f},duration:{t1 - t0:.3f},ease:"none",immediateRender:false}},{t0 + 0.05 * k:.3f});')
+    m.add(f'<svg id="{id}" class="g" style="left:{x}px;top:{y}px;width:{w}px;height:{n * gap + 40}px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))" viewBox="0 0 {w} {n * gap + 40}" data-layout-allow-overflow>{els}</svg>', js)
+    m.sfx(t0, noise(max(0.6, t1 - t0), 300, 2200, 0.4, 0.5), 0.05)
+    m.use("air_lines")
+
+
+def timer_ring(m, id, x, y, r, t0, t1, minutes=30, unit="دقيقة", steps=6):
+    """A ring that closes from t0 to t1 while the number inside counts up to `minutes`: a wait, compressed."""
+    js = [f'tl.fromTo("#{id}",{{opacity:0,scale:0.7,transformOrigin:"50% 50%"}},{{opacity:1,scale:1,duration:0.25,ease:"back.out(2)"}},{t0 - 0.25:.3f});',
+          f'tl.to("#{id}P",{{strokeDashoffset:0,duration:{t1 - t0:.3f},ease:"none"}},{t0:.3f});']
+    for k in range(1, steps + 1):
+        tk = t0 + (t1 - t0) * k / steps
+        js.append(f'tl.set("#{id}N",{{textContent:"{round(minutes * k / steps)}"}},{tk:.3f});')
+        m.sfx(tk, tone(1500, 0.3, 9) if k == steps else tone(1000, 0.06, 40), 0.05)
+    m.add(f'<svg id="{id}" class="g" style="left:{x - r - 30}px;top:{y - r - 30}px;width:{2 * r + 60}px;height:{2 * r + 60}px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))" viewBox="{-r - 30} {-r - 30} {2 * r + 60} {2 * r + 60}" data-layout-allow-overflow>'
+          f'<circle r="{r}" fill="rgba(10,10,12,.74)" stroke="rgba(242,242,238,.25)" stroke-width="16"/>'
+          f'<circle id="{id}P" r="{r}" fill="none" stroke="var(--a)" stroke-width="16" transform="rotate(-90)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>'
+          f'<text id="{id}N" y="{r * 0.16:.0f}" font-size="{r * 0.95:.0f}" font-weight="700" fill="var(--ink)" text-anchor="middle" direction="ltr">0</text>'
+          f'<text y="{r * 0.62:.0f}" font-size="{r * 0.30:.0f}" font-weight="600" fill="var(--as)" text-anchor="middle">{unit}</text></svg>', js)
+    m.use("timer_ring")
+
+
+def ban_ring(m, id, x, y, r, t):
+    """A 'not allowed' sign drawn over something: the ring closes, then the bar strikes through it."""
+    k = r * 0.707
+    m.add(f'<svg id="{id}" class="g" style="left:{x - r - 24}px;top:{y - r - 24}px;width:{2 * r + 48}px;height:{2 * r + 48}px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.65))" viewBox="{-r - 24} {-r - 24} {2 * r + 48} {2 * r + 48}" data-layout-allow-overflow>'
+          f'<circle id="{id}C" r="{r}" fill="rgba(var(--alr),.12)" stroke="var(--al)" stroke-width="26" transform="rotate(-135)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>'
+          f'<line id="{id}B" x1="{-k:.0f}" y1="{-k:.0f}" x2="{k:.0f}" y2="{k:.0f}" stroke="var(--al)" stroke-width="26" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>',
+          [f'tl.set("#{id}",{{opacity:1}},{t:.3f});',
+           f'tl.to("#{id}C",{{strokeDashoffset:0,duration:0.2,ease:"power2.inOut"}},{t:.3f});',
+           f'tl.to("#{id}B",{{strokeDashoffset:0,duration:0.1,ease:"power2.in"}},{t + 0.2:.3f});'])
+    m.sfx(t, noise(0.22, 1200, 7000, 0.02, 0.15), 0.08); m.sfx(t + 0.28, thud(), 0.6)
+    m.use("ban_ring")
+
+
 # ------------------------------------------------------------------ cover
-def cover(m, clip, t, lines, out=None, dim=0.5):
+def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
     """Cover image 1080x1920: one darkened frame of a clip plus the topic question, nothing else.
     lines = [(text, font_size, "ink" | "accent"), ...] stacked and centred. An "ink" line is light text with a soft
-    shadow; an "accent" line is dark text on a marker of the reel's accent colour (type system v2, no outlines)."""
+    shadow; an "accent" line is dark text on a marker of the reel's accent colour (type system v2, no outlines).
+    cy = the vertical centre of the text block (920 = middle; move it away from the subject of the frame)."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
     m.ensure_fonts()
     out = out or f"{m.R}/cover.jpg"; tmp = f"{m.HF}/assets/_cover.png"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", f"{m.HF}/assets/{clip}", "-frames:v", "1", tmp], check=True)
     im = ImageEnhance.Brightness(Image.open(tmp).convert("RGB").resize((1080, 1920))).enhance(dim)
-    shade = Image.new("L", (1, 1920)); shade.putdata([int(150 * max(0, 1 - abs(y - 960) / 760)) for y in range(1920)])
+    shade = Image.new("L", (1, 1920)); shade.putdata([int(150 * max(0, 1 - abs(y - cy - 40) / 760)) for y in range(1920)])
     im.paste(Image.new("RGB", (1080, 1920), (6, 6, 10)), (0, 0), shade.resize((1080, 1920)))
     font = lambda size: ImageFont.truetype(f"{m.HF}/assets/fonts/{FONTS['bold']}", size)
     kw = dict(direction="rtl", language="ar")
     adv = lambda size, kind: int(size * (1.72 if kind == "accent" else 1.36))
-    total = sum(adv(s, k) for _, s, k in lines); y0 = 960 - total // 2 - 40
+    total = sum(adv(s, k) for _, s, k in lines); y0 = cy - total // 2
     d = ImageDraw.Draw(im)
     rows, y = [], y0
     for text, size, kind in lines:
