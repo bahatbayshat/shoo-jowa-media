@@ -20,7 +20,7 @@ Type system v2 (9 Dec 2026): one family, IBM Plex Sans Arabic (SIL OFL 1.1, file
 file, copied into each project by ensure_fonts()). Captions are Bold 100 px (CAP_PX) with no outline; a soft scrim sits behind
 each caption: its strength is measured from the footage under it (bright or busy footage gets more) and its size
 follows the caption's line count and width. Lines are balanced (no one-word last line) and write() warns when
-a caption needs more than two lines. The low caption zone ("lo") is 88 px, x 130-870 from y 1000, inside the
+a caption needs more than two lines. The low caption zone ("lo") is 88 px, x 110-850 from y 1000, inside the
 text-safe box of both apps. A marked
 word ("hl" accent, "rd" alert) is swept by a marker of that colour at the moment it is spoken, and its ink turns
 dark. Labels and tags are Bold 52 px, the quiet "wh" caption is SemiBold. cover() uses the same family.
@@ -43,7 +43,7 @@ INK, DARK = "#f2f2ee", "#0a0a0c"
 CAP_PX = 100                                   # caption size; the line pitch is 1.3 x this
 CAP_LH = round(CAP_PX * 1.3)
 CAP_W = 900                                    # top caption block: x 90-990, text from y 300
-LO_PX, LO_W = 88, 740                          # low caption block: x 130-870, text from y 1000 (clear of the action rail and bottom UI)
+LO_PX, LO_W = 88, 740                          # low caption block: x 110-850, text from y 1000 (clear of the action rail and bottom UI)
 LO_LH = round(LO_PX * 1.3)
 
 BASE_CSS = """
@@ -67,10 +67,10 @@ video.full { object-fit: cover; }
 svg.g { position: absolute; opacity: 0; overflow: visible; }
 .cap { position: absolute; left: 90px; top: 300px; width: 900px; text-align: center; direction: rtl; font-size: __CAP__px; font-weight: 700;
   line-height: 1.3; color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.7); opacity: 0; text-wrap: balance; }
-.cap.lo { top: 1000px; left: 130px; width: __LOW__px; font-size: __LO__px; }
+.cap.lo { top: 1000px; left: 110px; width: __LOW__px; font-size: __LO__px; }
 .scrim { position: absolute; left: -60px; top: 210px; width: 1200px; height: __SCH__px; opacity: 0; transform-origin: 50% 0;
   background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6,6,9,.78) 0%, rgba(6,6,9,.58) 48%, rgba(6,6,9,0) 100%); }
-.scrim.lo { top: 910px; left: -100px; }
+.scrim.lo { top: 910px; left: -120px; }
 .cap .w { display: inline-block; opacity: .28; }
 .cap .hl, .cap .rd { --p: 0; line-height: 1.16; padding: 0 22px 8px; border-radius: 17px;
   background: linear-gradient(var(--a), var(--a)) no-repeat 100% 50% / calc(var(--p) * 100%) 100%; }
