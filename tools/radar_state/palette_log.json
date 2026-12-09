@@ -10,5 +10,9 @@
  {
   "reel": "R09",
   "palette": "ultraviolet"
+ },
+ {
+  "reel": "R10",
+  "palette": "solar-amber"
  }
 ]
