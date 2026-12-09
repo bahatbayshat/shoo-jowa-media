@@ -102,16 +102,27 @@ def recent_moves(n=2, root="/home/claude/reel1", before=None):
 
 
 def prep_clips(jobs, stock, assets, workers=6):
-    """Cut vertical 1080x1920/30 clips. job = (name, src, ss, dur, fx, k): fx -1 for vertical sources, else the
-    crop x-fraction 0..1; k slows the clip down (1 = real time)."""
+    """Cut vertical 1080x1920/30 clips. job = (name, src, ss, dur, fx, k): fx -1 for vertical sources, a crop
+    x-fraction 0..1 for landscape ones, or "band" (R11): the whole landscape frame as a full-width band over a
+    blurred, darkened copy of itself, for macro shots that a 9:16 crop would cut in half. k slows the clip down
+    (1 = real time). A clip whose job did not change since the last run is not cut again."""
     def run(j):
         name, src, ss, dur, fx, k = j
-        vf = "scale=1080:1920:flags=lanczos" if fx == -1 else f"crop=ih*9/16:ih:(iw-ih*9/16)*{fx}:0,scale=1080:1920:flags=lanczos"
+        sig = json.dumps([src, round(float(ss), 3), round(float(dur), 3), fx, k, os.path.getmtime(f"{stock}/{src}.mov")])
+        out, mark = f"{assets}/{name}.mp4", f"{assets}/{name}.job"
+        if os.path.exists(out) and os.path.exists(mark) and open(mark).read() == sig:
+            return name
         tmp = f"{assets}/{name}.tmp.mp4"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(ss), "-t", str(dur), "-i", f"{stock}/{src}.mov", "-an", "-vf",
-                        f"{vf},setpts={k}*(PTS-STARTPTS),fps=30,setsar=1", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
-                        "-pix_fmt", "yuv420p", tmp], check=True)
-        os.replace(tmp, f"{assets}/{name}.mp4")
+        head = ["ffmpeg", "-v", "error", "-y", "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", f"{stock}/{src}.mov", "-an"]
+        tail = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", tmp]
+        if fx == "band":
+            flt = (f"[0:v]setpts={k}*(PTS-STARTPTS),fps=30,split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=40:4,"
+                   f"eq=brightness=-0.28:saturation=0.5[bg];[b]scale=960:-2:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1")
+            subprocess.run(head + ["-filter_complex", flt] + tail, check=True)
+        else:
+            vf = "scale=1080:1920:flags=lanczos" if fx == -1 else f"crop=ih*9/16:ih:(iw-ih*9/16)*{fx}:0,scale=1080:1920:flags=lanczos"
+            subprocess.run(head + ["-vf", f"{vf},setpts={k}*(PTS-STARTPTS),fps=30,setsar=1"] + tail, check=True)
+        os.replace(tmp, out); open(mark, "w").write(sig)
         return name
     with ThreadPoolExecutor(workers) as ex:
         return list(ex.map(run, jobs))
@@ -157,11 +168,11 @@ class Reel:
     def cut(self, i, tol=0.10):
         return round(BT.snap([self.ws(i) - 0.04], self.GRID, tol=tol)[0], 3)
 
-    def shots(self, shots, cut_tokens):
+    def shots(self, shots, cut_tokens, min_len=0.9):
         self.C = [0.0] + [self.cut(i) for i in cut_tokens] + [self.T]
         self.SHOTS = shots
         assert len(shots) == len(self.C) - 1, (len(shots), len(self.C))
-        assert all(b - a > 0.9 for a, b in zip(self.C[:-1], self.C[1:])), self.C
+        assert all(b - a > min_len for a, b in zip(self.C[:-1], self.C[1:])), self.C
 
     def shot_at(self, t):
         for (sid, _), a, b in zip(self.SHOTS, self.C[:-1], self.C[1:]):
@@ -169,13 +180,18 @@ class Reel:
                 return sid
         return self.SHOTS[-1][0]
 
-    def loop_clips(self, h0, src="hook.mp4"):
-        """First shot = hookA.mp4, last shot = hookL.mp4, cut from one source so the last frame meets the first."""
+    def loop_clips(self, h0, src="hook.mp4", reverse=False):
+        """First shot = hookA.mp4, last shot = hookL.mp4, cut from one source so the last frame meets the first.
+        Default: hookL is the footage that leads up to h0. reverse=True (R11): hookL is the footage after h0
+        played backwards, so the hook's action is undone on screen and the reel lands on its own first frame."""
         dl = self.C[-1] - self.C[-2]
-        assert h0 >= dl, (h0, dl)
-        for name, ss, dur in [("hookA", h0, self.C[1] + 0.2), ("hookL", h0 - dl, dl + 0.05)]:
+        assert reverse or h0 >= dl, (h0, dl)
+        jobs = [("hookA", h0, self.C[1] + 0.2, "setpts=PTS-STARTPTS,fps=30"),
+                ("hookL", h0, dl + 0.05, "setpts=PTS-STARTPTS,fps=30,reverse") if reverse else
+                ("hookL", h0 - dl, dl + 0.05, "setpts=PTS-STARTPTS,fps=30")]
+        for name, ss, dur, vf in jobs:
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{ss:.3f}", "-t", f"{dur:.3f}", "-i", f"{self.HF}/assets/{src}", "-an",
-                            "-vf", "setpts=PTS-STARTPTS,fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                            "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
                             "-pix_fmt", "yuv420p", f"{self.HF}/assets/{name}.mp4"], check=True)
 
     def palette(self, mood):
@@ -542,6 +558,227 @@ def rough_profile(m, id, x, y, w, t0, t1, n=26, seed=3):
     for j in range(10):
         m.sfx(t1 + j * 0.03, tone(700 + 90 * j, 0.04, 50), 0.035)
     m.use("rough_profile")
+
+
+# ------------------------------------------------------------------ moves (first used in R11)
+def energy_dash(m, id, x0, x1, y, t0, t_slow, t_end, speed=900):
+    """Glowing dashes that stream along a line from x0 to x1 (current flowing into a device), then brake smoothly
+    to a stop between t_slow and t_end. One dashed stroke whose offset is animated, so the stream never jumps."""
+    sg = 1 if x1 < x0 else -1
+    d1 = speed * (t_slow - t0); d2 = speed * (t_end - t_slow) / 3          # power3.out starts at 3x its mean speed
+    m.add(f'<svg id="{id}" class="g" style="left:0;top:{y - 50}px;width:1080px;height:100px;filter:drop-shadow(0 0 14px rgba(var(--ar),.9))" viewBox="0 0 1080 100" data-layout-allow-overflow>'
+          f'<path id="{id}P" d="M{x0} 50 L{x1 + 30 * sg} 50" fill="none" stroke="var(--a)" stroke-width="16" stroke-linecap="round" stroke-dasharray="54 96" stroke-dashoffset="0"/>'
+          f'<path d="M{x1 + 26 * sg} 14 L{x1 - 14 * sg} 50 L{x1 + 26 * sg} 86" fill="none" stroke="var(--a)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          [f'tl.fromTo("#{id}",{{opacity:0}},{{opacity:1,duration:0.12}},{t0:.3f});',
+           f'tl.to("#{id}P",{{strokeDashoffset:{-d1:.0f},duration:{t_slow - t0:.3f},ease:"none"}},{t0:.3f});',
+           f'tl.to("#{id}P",{{strokeDashoffset:{-(d1 + d2):.0f},duration:{t_end - t_slow:.3f},ease:"power3.out"}},{t_slow + 0.001:.3f});'])
+    m.sfx(t0, tone(170, t_slow - t0, 2.2, f2=430), 0.05)
+    m.sfx(t_slow, tone(430, min(1.0, t_end - t_slow), 3.5, f2=110), 0.075)
+    m.use("energy_dash")
+
+
+def battery_bar(m, id, x, y, w, h, t0, pre=0.0, fast=None, cells=None, mark="80%", pause=None, limit=None, full=False):
+    """The reel's battery: an outline whose fill races to 80 % over fast=(start, end), then four 5 % cells crawl in
+    at the times in `cells`. pre = share already filled when it appears (0..0.8); full=True shows it at 100 %.
+    pause=(t, t_end) pulses a pause glyph in the empty part. limit=(t_show, [(t, pct), ...]) adds a knob at 100 %
+    that is dragged down in steps and switches off the cells it passes. x, y = top-left corner of the outline."""
+    p = 14; iw, ih = w - 2 * p, h - 2 * p; x80 = p + 0.8 * iw; x100 = p + iw; g = 6; cw = (0.2 * iw - 4 * g) / 4
+    s0 = 1.0 if full else min(pre, 0.8) / 0.8
+    cl = "".join(f'<rect id="{id}c{k}" x="{x80 + g / 2 + k * (cw + g):.1f}" y="{p}" width="{cw:.1f}" height="{ih}" rx="9" fill="var(--as)" opacity="{1 if full else 0}"/>' for k in range(4))
+    cx = x80 + 0.1 * iw; cy = h / 2
+    extra, js = "", [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});',
+                     f'tl.set("#{id}F",{{scaleX:{s0:.3f},svgOrigin:"{p} {cy}"}},0);']
+    if mark:
+        extra += (f'<line x1="{x80:.1f}" y1="-24" x2="{x80:.1f}" y2="{h + 24}" stroke="var(--ink)" stroke-width="5" stroke-dasharray="10 10"/>'
+                  f'<text x="{x80:.1f}" y="-40" font-size="54" font-weight="800" fill="var(--ink)" stroke="#0a0a0c" stroke-width="10" paint-order="stroke" text-anchor="middle" direction="ltr">{mark}</text>')
+    if fast:
+        js.append(f'tl.to("#{id}F",{{scaleX:1,duration:{fast[1] - fast[0]:.3f},ease:"power2.in"}},{fast[0]:.3f});')
+        m.sfx(fast[0], tone(250, fast[1] - fast[0], 2.5, f2=980), 0.05)
+    for k, t in enumerate(cells or []):
+        js.append(f'tl.fromTo("#{id}c{k}",{{opacity:0}},{{opacity:1,duration:0.16}},{t:.3f});')
+        m.sfx(t, tone(1150 + 90 * k, 0.07, 42), 0.05)
+    if pause:
+        t, te = pause; n = max(1, int((te - t - 0.3) / 0.32) - 1); n += n % 2          # even repeat: the pulse ends dim
+        extra += (f'<g id="{id}P" opacity="0"><rect x="{cx - 26:.1f}" y="{cy - 34}" width="18" height="68" rx="7" fill="var(--ink)"/>'
+                  f'<rect x="{cx + 8:.1f}" y="{cy - 34}" width="18" height="68" rx="7" fill="var(--ink)"/></g>')
+        js += [f'tl.fromTo("#{id}P",{{opacity:0}},{{opacity:1,duration:0.18}},{t:.3f});',
+               f'tl.to("#{id}P",{{opacity:0.3,duration:0.32,ease:"sine.inOut",yoyo:true,repeat:{n}}},{t + 0.25:.3f});']
+        m.sfx(t, tone(330, 0.14, 18), 0.06)
+        m.use("pause_glyph")
+    if limit:
+        ts, steps = limit
+        extra += (f'<g id="{id}K" opacity="0"><line x1="{x100}" y1="-30" x2="{x100}" y2="{h + 30}" stroke="var(--a)" stroke-width="12" stroke-linecap="round"/>'
+                  f'<circle cx="{x100}" cy="{h + 36}" r="24" fill="var(--a)" stroke="#0a0a0c" stroke-width="6"/></g>')
+        js.append(f'tl.fromTo("#{id}K",{{opacity:0}},{{opacity:1,duration:0.2}},{ts:.3f});')
+        for t, pct in steps:
+            js.append(f'tl.to("#{id}K",{{x:{-(100 - pct) / 100 * iw:.1f},duration:0.16,ease:"power2.out"}},{t:.3f});')
+            k = round((pct - 80) / 5)
+            if 0 <= k <= 3:
+                js.append(f'tl.to("#{id}c{k}",{{opacity:0.14,duration:0.12}},{t:.3f});')
+            m.sfx(t, click(), 0.4); m.sfx(t, tone(900 - 4 * (100 - pct), 0.05, 50), 0.05)
+        m.use("limit_knob")
+    m.add(f'<svg id="{id}" class="g" style="left:{x}px;top:{y - 110}px;width:{w + 40}px;height:{h + 170}px" viewBox="0 -110 {w + 40} {h + 170}" data-layout-allow-overflow>'
+          f'<rect x="0" y="0" width="{w}" height="{h}" rx="34" fill="rgba(10,10,12,.66)" stroke="var(--ink)" stroke-width="8"/>'
+          f'<rect x="{w + 6}" y="{h * 0.3:.0f}" width="18" height="{h * 0.4:.0f}" rx="8" fill="var(--ink)"/>'
+          f'<rect id="{id}F" x="{p}" y="{p}" width="{0.8 * iw - g / 2:.1f}" height="{ih}" rx="20" fill="var(--a)"/>{cl}{extra}</svg>', js)
+    m.use("battery_bar")
+
+
+def cross_out(m, id, x, y, s, t):
+    """An alert X struck over something in two fast strokes ('not this one')."""
+    L = 2.83 * s; b = s + 24
+    ln = lambda i, x1, x2: (f'<line id="{id}{i}" x1="{x1}" y1="{-s}" x2="{x2}" y2="{s}" stroke="var(--al)" stroke-width="30" '
+                            f'stroke-linecap="round" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L:.0f}"/>')
+    m.add(f'<svg id="{id}" class="g" style="left:{x - b}px;top:{y - b}px;width:{2 * b}px;height:{2 * b}px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65))" viewBox="{-b} {-b} {2 * b} {2 * b}" data-layout-allow-overflow>'
+          f'{ln("A", -s, s)}{ln("B", s, -s)}</svg>',
+          [f'tl.set("#{id}",{{opacity:1}},{t:.3f});',
+           f'tl.to("#{id}A",{{strokeDashoffset:0,duration:0.09,ease:"power2.in"}},{t:.3f});',
+           f'tl.to("#{id}B",{{strokeDashoffset:0,duration:0.09,ease:"power2.in"}},{t + 0.1:.3f});'])
+    for dt in (0, 0.1):
+        m.sfx(t + dt, noise(0.12, 1500, 8000, 0.01, 0.1), 0.10)
+    m.sfx(t + 0.17, thud(), 0.4)
+    m.use("cross_out")
+
+
+def slow_chevrons(m, id, x, y, t0, t_brake, n=6, gap=90):
+    """A stream of chevrons rushing left that brakes to a stop and turns alert-coloured at t_brake."""
+    w = n * gap; t_run = t0 + 0.2; r = max(1, round((t_brake - t_run) / 0.16)); cyc = round((t_brake - t_run) / r, 4); t_b = t_run + r * cyc
+    ch = "".join(f'<path class="{id}c" d="M{k * gap + 56} 14 L{k * gap + 18} 60 L{k * gap + 56} 106" fill="none" stroke="var(--a)" '
+                 f'stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>' for k in range(0, n + 2))
+    m.add(f'<div id="{id}" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:120px;overflow:hidden;opacity:0;'
+          f'-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%)">'
+          f'<svg id="{id}G" width="{w + 2 * gap}" height="120" viewBox="0 0 {w + 2 * gap} 120">{ch}</svg></div>',
+          [f'tl.fromTo("#{id}",{{opacity:0}},{{opacity:1,duration:0.2}},{t0:.3f});',
+           f'tl.fromTo("#{id}G",{{x:0}},{{x:{-gap},duration:{cyc},ease:"none",repeat:{r - 1},immediateRender:false}},{t_run:.3f});',
+           f'tl.fromTo("#{id}G",{{x:0}},{{x:{-gap * 0.45:.0f},duration:0.6,ease:"power3.out",immediateRender:false}},{t_b + 0.001:.3f});',
+           f'tl.to(".{id}c",{{stroke:"{m.AL}",duration:0.2}},{t_b:.3f});'])
+    m.sfx(t_b, noise(0.5, 300, 2600, 0.02, 0.42), 0.07); m.sfx(t_b + 0.02, thud(), 0.5)
+    m.use("slow_chevrons")
+    return t_b
+
+
+def current_bars(m, id, x, y, t0, steps, n=10, label="التيار", bw=46, bh=150, gap=12):
+    """A row of level bars under a label (first bar on the right): all lit at t0, then steps=[(t, lit), ...]
+    switches bars off from the far end as the level falls."""
+    w = n * bw + (n - 1) * gap
+    m.add(css=f"""
+#{id} {{ position: absolute; left: {x}px; top: {y}px; width: {w + 56}px; padding: 20px 28px 26px; border-radius: 34px; background: rgba(10,10,12,.72); opacity: 0; }}
+#{id} p {{ color: var(--as); font-size: 44px; font-weight: 800; direction: rtl; text-align: right; line-height: 1.2; margin-bottom: 14px; }}
+#{id} div {{ display: flex; flex-direction: row-reverse; gap: {gap}px; }}
+#{id} i {{ display: block; width: {bw}px; height: {bh}px; border-radius: 12px; background: var(--a); transform-origin: 50% 100%; }}""")
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});',
+          f'tl.fromTo("#{id} i",{{scaleY:0}},{{scaleY:1,duration:0.22,ease:"back.out(2)",stagger:0.03}},{t0 + 0.05:.3f});']
+    lit = n
+    for t, k in steps:
+        assert t > t0 + 0.65 and k < lit, (t, k)
+        for j in range(k, lit):
+            js.append(f'tl.to("#{id}b{j}",{{backgroundColor:"rgba(242,242,238,0.16)",scaleY:0.45,duration:0.18,ease:"power2.out"}},{t + 0.03 * (lit - 1 - j):.3f});')
+        m.sfx(t, tone(300 + 40 * k, 0.09, 30), 0.055)
+        lit = k
+    for j in range(n):
+        m.sfx(t0 + 0.05 + 0.03 * j, tone(500 + 60 * j, 0.04, 55), 0.03)
+    m.add(f'<div id="{id}"><p>{label}</p><div>' + "".join(f'<i id="{id}b{j}"></i>' for j in range(n)) + '</div></div>', js)
+    m.use("current_bars")
+
+
+def life_bar(m, id, x, y, w, t0, t_age, label="عمر البطارية", frac=0.36):
+    """A labelled lifespan bar: full at t0, then it shrinks towards the right and turns alert-coloured at t_age."""
+    m.add(css=f"""
+#{id} {{ position: absolute; left: {x}px; top: {y}px; width: {w}px; opacity: 0; }}
+#{id} p {{ color: var(--ink); font-size: 50px; font-weight: 800; direction: rtl; text-align: center; line-height: 1.2; margin-bottom: 16px; text-shadow: 0 4px 18px rgba(0,0,0,.8); }}
+#{id} div {{ height: 76px; border-radius: 38px; border: 7px solid var(--ink); background: rgba(10,10,12,.7); padding: 9px; }}
+#{id}F {{ display: block; height: 100%; border-radius: 22px; background: var(--a); transform-origin: 100% 50%; }}""")
+    m.add(f'<div id="{id}"><p>{label}</p><div><b id="{id}F"></b></div></div>',
+          [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});',
+           f'tl.to("#{id}F",{{scaleX:{frac},backgroundColor:"{m.AL}",duration:0.75,ease:"power2.in"}},{t_age:.3f});'])
+    m.sfx(t_age, tone(620, 0.75, 3, f2=190), 0.06)
+    m.use("life_bar")
+
+
+def slot_grid(m, id, x, y, t0, fast, hunts, cols=5, rows=2, sw=96, sh=120, gap=14):
+    """A small car park of cols x rows bays (first bay top right). All bays but the last len(hunts) fill in a quick
+    stagger over fast=(start, end); each hunt=(t_start, t_park) sends one car cruising back and forth in the
+    lane above the bays until it finally parks in the next free bay."""
+    N = cols * rows; nf = N - len(hunts); W = cols * sw + (cols - 1) * gap; lane = 104; cwid, chei = sw - 26, sh - 28
+    m.add(css=f"""
+#{id} {{ position: absolute; left: {x}px; top: {y}px; width: {W + 48}px; height: {lane + rows * sh + (rows - 1) * gap + 44}px; padding: 22px 24px; border-radius: 34px; background: rgba(10,10,12,.74); opacity: 0; }}
+#{id} .bays {{ position: absolute; left: 24px; top: {22 + lane}px; display: grid; grid-template-columns: repeat({cols}, {sw}px); gap: {gap}px; direction: rtl; }}
+#{id} .bays div {{ width: {sw}px; height: {sh}px; border-radius: 16px; border: 5px dashed rgba(242,242,238,.5); display: flex; align-items: center; justify-content: center; }}
+#{id} .bays i {{ display: block; width: {cwid}px; height: {chei}px; border-radius: 16px; background: var(--a); }}
+#{id} u {{ position: absolute; left: {24 + W - sw + 13}px; top: {22 + (lane - chei) // 2}px; width: {cwid}px; height: {chei}px; border-radius: 16px; background: var(--as); opacity: 0; }}""")
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});',
+          f'tl.set("#{id} .bays i",{{scale:0}},0);']
+    each = (fast[1] - fast[0]) / nf
+    for k in range(nf):
+        js.append(f'tl.to("#{id}c{k}",{{scale:1,duration:0.16,ease:"back.out(2.4)"}},{fast[0] + k * each:.3f});')
+        m.sfx(fast[0] + k * each, tone(620 + 45 * k, 0.05, 55), 0.04)
+    for j, (ts, tp) in enumerate(hunts):
+        k = nf + j; ci, ri = k % cols, k // cols; leg = min(0.36, (tp - 0.32 - ts) / 2)
+        r = max(1, int((tp - 0.3 - ts) / leg) - 1); r -= (r + 1) % 2                     # odd repeat: the cruise ends where it began
+        r = max(1, r)
+        dy = lane - (lane - chei) // 2 + ri * (sh + gap) + (sh - chei) // 2
+        js += [f'tl.fromTo("#{id}u{j}",{{opacity:0}},{{opacity:1,duration:0.1}},{ts - 0.1:.3f});',
+               f'tl.fromTo("#{id}u{j}",{{x:0}},{{x:{-(W - sw)},duration:{leg},ease:"sine.inOut",yoyo:true,repeat:{r},immediateRender:false}},{ts:.3f});',
+               f'tl.to("#{id}u{j}",{{x:{-ci * (sw + gap)},y:{dy},backgroundColor:"{m.A}",duration:0.26,ease:"power2.inOut"}},{tp - 0.27:.3f});']
+        assert ts + leg * (r + 1) < tp - 0.27, (ts, tp, r)
+        m.sfx(tp - 0.02, thud(), 0.3); m.sfx(tp - 0.02, tone(980, 0.06, 45), 0.05)
+    bays = "".join(f'<div><i id="{id}c{k}"></i></div>' if k < nf else '<div></div>' for k in range(N))
+    cars = "".join(f'<u id="{id}u{j}"></u>' for j in range(len(hunts)))
+    m.add(f'<div id="{id}"><div class="bays">{bays}</div>{cars}</div>', js)
+    m.use("slot_grid")
+
+
+def thermo_rise(m, id, x, y, t0, t_hot, h=430):
+    """A thermometer whose column climbs and turns alert-coloured, then shivers at t_hot. x, y = top-left."""
+    ticks = "".join(f'<line x1="128" y1="{40 + k * (h - 60) / 4:.0f}" x2="152" y2="{40 + k * (h - 60) / 4:.0f}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>' for k in range(5))
+    m.add(f'<svg id="{id}" class="g" style="left:{x}px;top:{y}px;width:170px;height:{h + 150}px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))" viewBox="0 0 170 {h + 150}" data-layout-allow-overflow>'
+          f'<rect x="45" y="8" width="70" height="{h + 40}" rx="35" fill="rgba(10,10,12,.72)" stroke="var(--ink)" stroke-width="8"/>'
+          f'<circle cx="80" cy="{h + 76}" r="66" fill="rgba(10,10,12,.72)" stroke="var(--ink)" stroke-width="8"/>'
+          f'<rect id="{id}C" x="63" y="28" width="34" height="{h + 20}" rx="17" fill="var(--a)"/>'
+          f'<circle id="{id}B" cx="80" cy="{h + 76}" r="46" fill="var(--a)"/>{ticks}</svg>',
+          [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});',
+           f'tl.fromTo("#{id}C",{{scaleY:0.2,svgOrigin:"80 {h + 48}"}},{{scaleY:1,svgOrigin:"80 {h + 48}",duration:{t_hot - t0 - 0.25:.3f},ease:"power1.in"}},{t0 + 0.25:.3f});',
+           f'tl.to(["#{id}C","#{id}B"],{{fill:"{m.AL}",duration:0.3}},{t_hot - 0.3:.3f});',
+           f'tl.fromTo("#{id}",{{x:-7}},{{x:7,duration:0.05,ease:"sine.inOut",yoyo:true,repeat:7,immediateRender:false}},{t_hot:.3f});',
+           f'tl.set("#{id}",{{x:0}},{t_hot + 0.41:.3f});'])
+    m.sfx(t0 + 0.25, tone(240, t_hot - t0 - 0.25, 2.2, f2=880), 0.05); m.sfx(t_hot, noise(0.4, 2000, 9000, 0.01, 0.35), 0.05)
+    m.use("thermo_rise")
+
+
+def week_dots(m, id, x, y, t0, t1, labels=("س", "ح", "ن", "ث", "ر", "خ", "ج"), r=44, gap=28):
+    """Day dots (first on the right) that light up one after another, then a line threads under them:
+    a routine being learned."""
+    n = len(labels); W = n * 2 * r + (n - 1) * gap; H = 2 * r + 56; step = (t1 - 0.45 - (t0 + 0.25)) / (n - 1)
+    dots, js = "", [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power3.out"}},{t0:.3f});']
+    for k, lab in enumerate(labels):
+        cx = W - r - k * (2 * r + gap); tk = t0 + 0.25 + k * step
+        dots += (f'<circle id="{id}d{k}" cx="{cx}" cy="{r + 6}" r="{r}" fill="rgba(10,10,12,.72)" stroke="var(--ink)" stroke-width="6"/>'
+                 f'<text id="{id}t{k}" x="{cx}" y="{r + 24}" font-size="50" font-weight="800" fill="var(--ink)" text-anchor="middle">{lab}</text>')
+        js += [f'tl.to("#{id}d{k}",{{fill:"{m.A}",stroke:"{m.A}",duration:0.12}},{tk:.3f});',
+               f'tl.to("#{id}t{k}",{{fill:"#0a0a0c",duration:0.12}},{tk:.3f});']
+        m.sfx(tk, tone(520 + 55 * k, 0.07, 40), 0.045)
+    js.append(f'tl.to("#{id}L",{{strokeDashoffset:0,duration:0.35,ease:"power2.out"}},{t1 - 0.4:.3f});')
+    m.add(f'<svg id="{id}" class="g" style="left:{x}px;top:{y}px;width:{W}px;height:{H}px" viewBox="0 0 {W} {H}" data-layout-allow-overflow>'
+          f'<rect x="-26" y="-20" width="{W + 52}" height="{H + 36}" rx="40" fill="rgba(10,10,12,.5)"/>{dots}'
+          f'<path id="{id}L" d="M{W - 8} {H - 8} H8" fill="none" stroke="var(--as)" stroke-width="10" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/></svg>', js)
+    m.use("week_dots")
+
+
+def shield_draw(m, id, x, y, s, t, check=True):
+    """A shield outline that draws itself around a point (x, y), optionally with a check mark inside: protected.
+    s scales the 156 x 192 shield."""
+    ck = (f'<path id="{id}K" d="M-34 6 L-8 34 L40 -26" fill="none" stroke="var(--a)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" '
+          f'pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/>') if check else ""
+    js = [f'tl.set("#{id}",{{opacity:1}},{t:.3f});',
+          f'tl.to("#{id}P",{{strokeDashoffset:0,duration:0.55,ease:"power2.inOut"}},{t:.3f});',
+          f'tl.fromTo("#{id}",{{scale:1,transformOrigin:"50% 50%"}},{{scale:1.05,duration:0.18,ease:"sine.inOut",yoyo:true,repeat:1,immediateRender:false}},{t + 0.6:.3f});']
+    if check:
+        js.append(f'tl.to("#{id}K",{{strokeDashoffset:0,duration:0.22,ease:"power2.out"}},{t + 0.5:.3f});')
+    m.add(f'<svg id="{id}" class="g" style="left:{x - 110 * s:.0f}px;top:{y - 110 * s:.0f}px;width:{220 * s:.0f}px;height:{230 * s:.0f}px;filter:drop-shadow(0 0 22px rgba(var(--ar),.75))" viewBox="-110 -110 220 230" data-layout-allow-overflow>'
+          f'<path id="{id}P" d="M0 -92 L78 -62 V0 C78 52 40 84 0 100 C-40 84 -78 52 -78 0 V-62 Z" fill="rgba(var(--ar),.10)" stroke="var(--a)" stroke-width="7" stroke-linejoin="round" '
+          f'pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>{ck}</svg>', js)
+    m.sfx(t, tone(520, 0.6, 5, f2=1040), 0.06); m.sfx(t + 0.55, tone(1320, 0.3, 9), 0.05)
+    m.use("shield_draw")
 
 
 # ------------------------------------------------------------------ cover

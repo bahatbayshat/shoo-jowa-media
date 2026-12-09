@@ -14,5 +14,9 @@
  {
   "reel": "R10",
   "palette": "solar-amber"
+ },
+ {
+  "reel": "R11",
+  "palette": "electric-blue"
  }
 ]

@@ -105,12 +105,38 @@ def align_lines(lines, words):
             toks.append(nrm(t)); owner.append(i)
     sm = difflib.SequenceMatcher(None, toks, [nrm(w["w"]) for w in words], autojunk=False)
     t2w = {a + k: b + k for a, b, n in sm.get_matching_blocks() for k in range(n)}
-    spans = []
+    spans, head, tail = [], [], []
     for i in range(len(lines)):
         idx = [k for k, o in enumerate(owner) if o == i]
         hit = [t2w[k] for k in idx if k in t2w]
-        spans.append((min(hit), max(hit), len(hit) / len(idx)) if hit else (None, None, 0.0))
-    return spans
+        spans.append([min(hit), max(hit), len(hit) / len(idx)] if hit else [None, None, 0.0])
+        matched = [k for k in idx if k in t2w]
+        head.append(matched[0] - idx[0] if matched else 0)       # script tokens before the first matched one
+        tail.append(idx[-1] - matched[-1] if matched else 0)     # script tokens after the last matched one
+    # v1.2 (R11): a boundary word the ASR spelled differently ("لاحظت" -> "لحظت", "الكابل" -> "الكيبل") stayed
+    # outside every span, so a splice or a fade could land inside it. Give every such stray word to the
+    # neighbouring line whose script is missing a token on that side. The match ratio is left as measured.
+    known = [i for i, s in enumerate(spans) if s[0] is not None]
+    if known:
+        if head[known[0]]:
+            spans[known[0]][0] = 0
+        if tail[known[-1]]:
+            spans[known[-1]][1] = len(words) - 1
+    for i, j in zip(known, known[1:]):
+        gap = spans[j][0] - spans[i][1] - 1
+        if gap <= 0:
+            continue
+        if tail[i] and not head[j]:
+            give = gap
+        elif head[j] and not tail[i]:
+            give = 0
+        elif tail[i] and head[j]:
+            give = min(gap, max(1, round(gap * tail[i] / (tail[i] + head[j]))))
+        else:
+            continue                                             # extra words nobody is missing: leave them out
+        spans[i][1] += give
+        spans[j][0] -= gap - give
+    return [tuple(s) for s in spans]
 
 
 def syllable_nuclei(snd, voiced_only=True):
@@ -232,15 +258,26 @@ def pick(script, takes, out, lang="ar", report=None, force=None):
     for part in (force or "").split(","):
         if ":" in part:
             li, ti = part.split(":"); choice[int(li)] = int(ti)
-    # splice: each line runs from the midpoint of the pause before it to the midpoint of the pause after it
+    # splice: each line runs from the quietest point of the pause before it to the quietest point of the pause
+    # after it. v1.2 (R11): Whisper often glues a word's end to the next word's start, so the midpoint of the
+    # two timestamps can sit inside a word; the lowest 20 ms of energy around the boundary is the real pause.
+    # Both sides of a boundary search the same window, so two neighbouring lines of one take stay continuous.
+    def quiet(x, lo, hi):
+        lo = max(0.0, lo); hi = min(len(x) / SR, hi)
+        win, hop = int(0.02 * SR), int(0.004 * SR)
+        seg = x[int(lo * SR):int(hi * SR)]
+        if len(seg) <= win:
+            return (lo + hi) / 2
+        r = [float(np.mean(seg[j:j + win] ** 2)) for j in range(0, len(seg) - win, hop)]
+        return lo + (int(np.argmin(r)) * hop + win / 2) / SR
     pieces = []
     for i, k in enumerate(choice):
         p, x = data[k]["per"], data[k]["x"]
         s = p[i]["s"]; e = p[i]["e"]
         prev_e = p[i - 1]["e"] if i > 0 and p[i - 1]["e"] is not None else None
         next_s = p[i + 1]["s"] if i + 1 < len(lines) and p[i + 1]["s"] is not None else None
-        a = 0.0 if i == 0 else (s + prev_e) / 2 if prev_e is not None and prev_e < s else max(0, s - 0.12)
-        b = len(x) / SR if i == len(lines) - 1 else (e + next_s) / 2 if next_s is not None and next_s > e else e + 0.12
+        a = 0.0 if i == 0 else quiet(x, prev_e - 0.25, s + 0.12) if prev_e is not None and prev_e <= s else max(0, s - 0.12)
+        b = len(x) / SR if i == len(lines) - 1 else quiet(x, e - 0.25, next_s + 0.12) if next_s is not None and next_s >= e else e + 0.12
         seg = x[int(a * SR):int(b * SR)].copy()
         f = min(int(0.015 * SR), len(seg) // 4)
         if f:

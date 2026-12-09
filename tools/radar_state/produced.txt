@@ -4,3 +4,5 @@ joint-statement-cryptography	2026-12-05	B01	2026-12-06T18:02:24Z	https://www.ins
 memory-chip-shortage-ai	2026-12-07	R07	2026-12-07T17:34:38Z	https://www.instagram.com/reel/Dgp-c5ZNbMi/
 whatsapp-scam-alert	2026-12-07	R08	2026-12-08T07:38:46Z	https://www.instagram.com/reel/DgrfFf1ON3i/
 face-id-in-the-dark	2026-12-09	R09	2026-12-09T06:09:55Z	https://www.instagram.com/reel/Dgt5s6aiCUT/
+haptics-taptic-engine	2026-12-09	R10	scheduled 2026-12-09T10:07:00Z	Instagram publish at 13:07 Amman
+phone-charging-slows-after-80	2026-12-09	R11	scheduled 2026-12-10T06:07:00Z	Instagram publish at 09:07 Amman
