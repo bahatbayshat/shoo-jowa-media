@@ -58,6 +58,7 @@ function world(opts) {
     ScriptApp: {
       getProjectTriggers: () => w.triggers.slice(),
       deleteTrigger: (t) => { w.triggers = w.triggers.filter((x) => x !== t); },
+      invalidateAuth: () => { w.authReset = true; },
       newTrigger: (fn) => ({ timeBased: () => ({ everyMinutes: (n) => ({ create: () => { w.triggers.push({ fn, n }); } }) }) }),
     },
     PropertiesService: {
@@ -153,11 +154,17 @@ test('install: right account -> exactly one 5-minute timer, existing videos labe
   assert.ok(/DONE/.test(w.logs[w.logs.length - 1]));
 });
 
-test('install: wrong Google account -> clear error, no timer, no write', () => {
+test('install: wrong channel chosen -> clear error, no timer, no write', () => {
   const w = world({ mine: [{ id: 'UCNpT88Fm0_o3gfAHKLxjb8Q', snippet: { title: 'BirdBit' } }], videos: { k: Object.assign({}, base, { privacyStatus: 'public' }) } });
-  assert.throws(() => w.run('install'), /Wrong Google account.*BirdBit/);
+  assert.throws(() => w.run('install'), /Wrong channel.*BirdBit.*resetAccount/);
   assert.strictEqual(w.triggers.length, 0);
   assert.strictEqual(w.updates.length, 0);
+});
+
+test('resetAccount forgets the permission so Google asks again', () => {
+  const w = world({});
+  w.run('resetAccount');
+  assert.strictEqual(w.authReset, true);
 });
 
 test('uninstall removes the timer', () => {

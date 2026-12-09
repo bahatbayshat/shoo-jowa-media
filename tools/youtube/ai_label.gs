@@ -30,13 +30,18 @@ function install() {
   const owns = channels.some(function (c) { return c.id === CHANNEL_ID; });
   if (!owns) {
     const got = channels.map(function (c) { return c.snippet.title + ' (' + c.id + ')'; }).join(', ') || 'no channel';
-    throw new Error('Wrong Google account. This one owns: ' + got +
-      '. Open this page with the account that owns @bahaxray and run install again.');
+    throw new Error('Wrong channel. The one you allowed is: ' + got +
+      '. Run "resetAccount", then run "install" again and choose the @bahaxray channel.');
   }
   uninstall();
   ScriptApp.newTrigger('labelNewUploads').timeBased().everyMinutes(5).create();
   const n = labelNewUploads();
   console.log('DONE. The label robot is active for @bahaxray. Videos labelled just now: ' + n);
+}
+
+/** Only if install says "Wrong channel": forget the permission so Google asks again. */
+function resetAccount() {
+  ScriptApp.invalidateAuth();
 }
 
 /** Stops the robot. Labels already set stay on the videos. */
