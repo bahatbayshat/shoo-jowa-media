@@ -1,0 +1,18 @@
+ما هو Haptics في آيفون؟ ولماذا تشعر بنقرة في زجاج لا ينضغط أصلًا؟
+
+النقرة تحت إصبعك ليست زرًّا:
+• هي نبضة قصيرة يصنعها محرّك داخل الهاتف، تسمّيه Apple «Taptic Engine».
+• المبدأ: تيار كهربائي يدفع كتلة مغناطيسية على نابض ذهابًا وإيابًا في خط مستقيم، فتشعر بها اهتزازًا.
+• زر الشاشة الرئيسية في iPhone 7 ثابت (solid-state) ويعمل مع هذا المحرّك ليعطيك إحساس الضغط.
+• لوحة اللمس Force Touch في MacBook لا «تنقر» وهو مطفأ، لأن النقرة تحتاج كهرباء بحسب Apple.
+• لتشعر بها تحت كل حرف: Settings ← Sounds & Haptics ← Keyboard Feedback ← Haptic (من iOS 16). تقول Apple إنها قد تؤثر في عمر البطارية.
+
+📚 المصادر:
+- Apple Newsroom: Apple introduces iPhone 7 (7 سبتمبر 2016)
+- Apple Support: How to use the Force Touch trackpad
+- Apple Support: Change iPhone keyboard sounds or haptics
+- Texas Instruments: How Does a Linear Resonant Actuator Work?
+
+الصوت والإنتاج بالذكاء الاصطناعي.
+
+#آيفون #Haptics #تقنية #كيف_تعمل #هاتفك
