@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bahatbayshat.github.io/shoo-jowa-media/sitemap.xml
