@@ -1,0 +1,512 @@
+{
+ "_about": "Candidate products for the US demand radar. Each seed comes from a published trend source; the radar then tests it against live US Google data. rate = Amazon Associates US commission percent for the category. ticket = rough price band (low under $25, mid $25-75, high $75-250, premium over $250).",
+ "sources": {
+  "pp27": {
+   "name": "Pinterest Predicts 2027",
+   "published": "2026-12-08",
+   "url": "https://business.pinterest.com/pinterest-predicts/"
+  },
+  "gh100": {
+   "name": "Google Holiday 100 (2026)",
+   "published": "2026-11-09",
+   "url": "https://www.google.com/shopping/holiday100"
+  },
+  "yis26": {
+   "name": "Google Year in Search 2026 (US)",
+   "published": "2026-12-08",
+   "url": "https://trends.withgoogle.com/year-in-search/2026/us/",
+   "published_label": "December 2026"
+  },
+  "adobe": {
+   "name": "Adobe Analytics, Cyber Monday 2026",
+   "published": "2026-12-01",
+   "url": "https://news.adobe.com/news/2026/12/us-cyber-monday-hits-record"
+  },
+  "adobefc": {
+   "name": "Adobe holiday shopping forecast 2026",
+   "published": "2026-09-28",
+   "url": "https://news.adobe.com/news/2026/09/adobe-us-holiday-shopping-season-to-hit-record"
+  }
+ },
+ "seeds": [
+  {
+   "term": "bedside carafe",
+   "source": "pp27",
+   "trend": "Room Service",
+   "signal": "saves +220%",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "mid"
+  },
+  {
+   "term": "door tassel",
+   "source": "pp27",
+   "trend": "Room Service",
+   "signal": "searches +215%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "monogrammed hand towels",
+   "source": "pp27",
+   "trend": "Room Service",
+   "signal": "saves +70%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "hotel slippers",
+   "source": "pp27",
+   "trend": "Room Service",
+   "signal": "hotel guest slippers, outbound clicks +105%",
+   "category": "shoes",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "nightstand tray",
+   "source": "pp27",
+   "trend": "Room Service",
+   "signal": "saves +45%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "record player",
+   "source": "pp27",
+   "trend": "Hard Copy",
+   "signal": "vinyl record turntable, outbound clicks +165%",
+   "category": "electronics",
+   "rate": 4,
+   "ticket": "high"
+  },
+  {
+   "term": "cassette player",
+   "source": "pp27",
+   "trend": "Hard Copy",
+   "signal": "cd and cassette player, outbound clicks +65%",
+   "category": "electronics",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "cheese making kit",
+   "source": "pp27",
+   "trend": "Apprenticetrips",
+   "signal": "outbound clicks +785%",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "mid"
+  },
+  {
+   "term": "crochet kit for beginners",
+   "source": "pp27",
+   "trend": "Hobby Hangs",
+   "signal": "beginner crochet kit, outbound clicks +40%",
+   "category": "crafts",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "paint party kit",
+   "source": "pp27",
+   "trend": "Hobby Hangs",
+   "signal": "painting party kit, outbound clicks +150%",
+   "category": "crafts",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "strategy board games",
+   "source": "pp27",
+   "trend": "Hobby Hangs",
+   "signal": "strategy board game night, saves +145%",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "jigsaw puzzles for adults",
+   "source": "pp27",
+   "trend": "Hobby Hangs",
+   "signal": "puzzle night, saves +170%",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "electrolyte powder",
+   "source": "pp27",
+   "trend": "Elixir Era",
+   "signal": "electrolytes powder, outbound clicks +115%",
+   "category": "health",
+   "rate": 1,
+   "ticket": "low"
+  },
+  {
+   "term": "infused water pitcher",
+   "source": "pp27",
+   "trend": "Elixir Era",
+   "signal": "infused water dispenser, outbound clicks +105%",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "low"
+  },
+  {
+   "term": "car dashboard organizer",
+   "source": "pp27",
+   "trend": "DetourCore",
+   "signal": "outbound clicks +115%",
+   "category": "automotive",
+   "rate": 4.5,
+   "ticket": "low"
+  },
+  {
+   "term": "matching pajamas",
+   "source": "pp27",
+   "trend": "Slumber Squads",
+   "signal": "matching pjs for friends, searches +340%",
+   "category": "apparel",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "peel off face mask",
+   "source": "pp27",
+   "trend": "Slumber Squads",
+   "signal": "outbound clicks +60%",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "floor mattress",
+   "source": "pp27",
+   "trend": "Slumber Squads",
+   "signal": "quilted floor mattress, outbound clicks +35%",
+   "category": "furniture",
+   "rate": 3,
+   "ticket": "high"
+  },
+  {
+   "term": "retro boombox",
+   "source": "pp27",
+   "trend": "Slumber Squads",
+   "signal": "retro radio boombox, outbound clicks +40%",
+   "category": "electronics",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "paracord lanyard",
+   "source": "pp27",
+   "trend": "Preppy Trekker",
+   "signal": "orange paracord lanyard, saves +280%",
+   "category": "outdoors",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "fair isle vest",
+   "source": "pp27",
+   "trend": "Preppy Trekker",
+   "signal": "geometric fair isle vest, saves +225%",
+   "category": "apparel",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "rugby shirt",
+   "source": "pp27",
+   "trend": "Preppy Trekker",
+   "signal": "striped rugby shirt outfit, searches +185%",
+   "category": "apparel",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "plaid headband",
+   "source": "pp27",
+   "trend": "Plaidstruck",
+   "signal": "outbound clicks +380%",
+   "category": "apparel",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "holographic glitter gel",
+   "source": "pp27",
+   "trend": "Pixiedusted",
+   "signal": "outbound clicks +275%",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "chrome eyeliner",
+   "source": "pp27",
+   "trend": "Cyber Grime",
+   "signal": "outbound clicks +520%",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "silver hoop earrings",
+   "source": "pp27",
+   "trend": "Cyber Grime",
+   "signal": "metallic silver hoop earrings, outbound clicks +255%",
+   "category": "jewelry",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "waist beads",
+   "source": "pp27",
+   "trend": "Back Story",
+   "signal": "waist beads designs, searches +435%",
+   "category": "jewelry",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "temporary tattoos",
+   "source": "pp27",
+   "trend": "Back Story",
+   "signal": "bulk temporary tattoos, outbound clicks +535%",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "swan trinket dish",
+   "source": "pp27",
+   "trend": "Swan Affair",
+   "signal": "saves +75%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "moss table runner",
+   "source": "pp27",
+   "trend": "Moss Boss",
+   "signal": "dried moss table runner, outbound clicks +95%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "velvet fringe pillow",
+   "source": "pp27",
+   "trend": "Palazzo Pop",
+   "signal": "fringed velvet pillows, saves +290%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "ornate mirror",
+   "source": "pp27",
+   "trend": "Palazzo Pop",
+   "signal": "ornate mirror frames, outbound clicks +140%",
+   "category": "home",
+   "rate": 3,
+   "ticket": "high"
+  },
+  {
+   "term": "kitten heels",
+   "source": "gh100",
+   "trend": "Style",
+   "signal": "kitten heel sandals, searches +295%",
+   "category": "shoes",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "maxi slip skirt",
+   "source": "pp27",
+   "trend": "Extradressed",
+   "signal": "outbound clicks +130%",
+   "category": "apparel",
+   "rate": 4,
+   "ticket": "mid"
+  },
+  {
+   "term": "chunky layered necklace",
+   "source": "pp27",
+   "trend": "Extradressed",
+   "signal": "outbound clicks +130%",
+   "category": "jewelry",
+   "rate": 4,
+   "ticket": "low"
+  },
+  {
+   "term": "face sculpting brush",
+   "source": "gh100",
+   "trend": "Beauty",
+   "signal": "lymphatic sculpting face brush, searches +400%",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "podcast microphone",
+   "source": "gh100",
+   "trend": "Tech",
+   "signal": "searches +115%",
+   "category": "musical instruments",
+   "rate": 3,
+   "ticket": "high"
+  },
+  {
+   "term": "adjustable roller skates",
+   "source": "gh100",
+   "trend": "Toys and leisure",
+   "signal": "searches +180%",
+   "category": "sports",
+   "rate": 3,
+   "ticket": "high"
+  },
+  {
+   "term": "wooden train set",
+   "source": "gh100",
+   "trend": "Toys and leisure",
+   "signal": "classic toy train set, searches +240%",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "stainless steel kettle",
+   "source": "gh100",
+   "trend": "Home",
+   "signal": "an electric kettle is on the list",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "mid"
+  },
+  {
+   "term": "perfume gift set",
+   "source": "gh100",
+   "trend": "Beauty",
+   "signal": "perfume is the top type of gift set searched",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "ski mug",
+   "source": "gh100",
+   "trend": "Home",
+   "signal": "named among the rising gift searches",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "low"
+  },
+  {
+   "term": "titanium frying pan",
+   "source": "gh100",
+   "trend": "Home",
+   "signal": "Our Place Titanium Always Pan Pro is on the list",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "high"
+  },
+  {
+   "term": "dumpling squishy",
+   "source": "yis26",
+   "trend": "Trends",
+   "signal": "listed among the year's trending searches in the US",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "low"
+  },
+  {
+   "term": "needoh",
+   "source": "adobefc",
+   "trend": "Top-selling toys",
+   "signal": "expected to be a top-selling toy this season",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "low",
+   "query": "needoh schylling"
+  },
+  {
+   "term": "jellycat",
+   "source": "adobefc",
+   "trend": "Top-selling toys",
+   "signal": "expected to be a top-selling toy this season",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "beyblade x",
+   "source": "adobefc",
+   "trend": "Top-selling toys",
+   "signal": "expected to be a top-selling toy this season",
+   "category": "toys",
+   "rate": 3,
+   "ticket": "mid"
+  },
+  {
+   "term": "espresso machine",
+   "source": "adobe",
+   "trend": "Hot sellers",
+   "signal": "Breville Barista Express named a hot seller",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "premium"
+  },
+  {
+   "term": "stand mixer",
+   "source": "adobe",
+   "trend": "Hot sellers",
+   "signal": "KitchenAid Artisan Plus named a hot seller",
+   "category": "kitchen",
+   "rate": 4.5,
+   "ticket": "premium"
+  },
+  {
+   "term": "robot vacuum",
+   "source": "adobe",
+   "trend": "Hot sellers",
+   "signal": "Shark PowerDetect named a hot seller",
+   "category": "home",
+   "rate": 3,
+   "ticket": "premium"
+  },
+  {
+   "term": "flat top griddle",
+   "source": "adobe",
+   "trend": "Hot sellers",
+   "signal": "Blackstone griddles named hot sellers",
+   "category": "outdoors",
+   "rate": 3,
+   "ticket": "premium"
+  },
+  {
+   "term": "hair multi styler",
+   "source": "adobe",
+   "trend": "Hot sellers",
+   "signal": "Dyson Airwrap named a hot seller",
+   "category": "beauty",
+   "rate": 3,
+   "ticket": "premium"
+  }
+ ],
+ "controls": [
+  "ironing board",
+  "shoe rack",
+  "tape measure",
+  "stapler",
+  "shower curtain rod",
+  "dish rack",
+  "extension cord"
+ ],
+ "controls_note": "Everyday products that no trend report named. Never ranked. Used only by the audit of the left-out weeks. Pick products with no spring season of their own: 'garden hose reel' was dropped because it rises every spring."
+}

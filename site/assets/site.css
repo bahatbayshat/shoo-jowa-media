@@ -1,0 +1,243 @@
+/* The Wanted Index. One family (Bricolage Grotesque), four colors, one loud block: the number one. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("bricolage-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ink: #14206b;
+  --paper: #ffffff;
+  --wash: #eef1ff;
+  --cobalt: #2b4bff;
+  --coral: #ff5436;
+  --sun: #ffc933;
+  --muted: #555e96;
+  --bar: #c7d0ff;
+  --font: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --measure: 38rem;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--font);
+  font-optical-sizing: auto;
+}
+a { color: var(--cobalt); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
+a:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 2px; }
+p { margin: 0 0 1rem; }
+ul, ol { margin: 0; padding: 0; }
+
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 10; background: var(--sun); color: var(--ink); padding: 0.5rem 1rem; }
+
+.masthead, main, .foot { max-width: 68rem; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+.masthead {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 0.4rem 1.5rem; padding-top: 1.1rem; padding-bottom: 0.9rem;
+}
+.wordmark {
+  color: var(--ink); text-decoration: none;
+  font-weight: 800; font-stretch: 75%; font-size: 1.4rem; letter-spacing: -0.01em;
+}
+.masthead nav { display: flex; gap: 1.15rem; font-size: 0.95rem; }
+.masthead nav a { color: var(--ink); }
+
+/* ---------- headings ---------- */
+h1, h2, h3 { margin: 0; font-weight: 800; font-stretch: 75%; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.7rem, 11vw, 5.8rem); line-height: 0.94; max-width: 17ch; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 5.5vw, 2.5rem); line-height: 1.02; }
+h3 { font-size: 1.45rem; line-height: 1.08; }
+
+/* ---------- home: opening ---------- */
+.hero { padding: 1.4rem 0 1.8rem; }
+.hero h1 { margin-bottom: 1.1rem; }
+.edition { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+.plain-disclosure { color: var(--muted); font-size: 0.95rem; max-width: var(--measure); }
+
+/* ---------- home: number one (the one loud block) ---------- */
+.numberone {
+  background: var(--ink); color: #fff;
+  margin: 0 -1.25rem; padding: 1.6rem 1.25rem 1.9rem;
+}
+.no1-label { color: var(--sun); font-weight: 700; font-size: 1.05rem; margin-bottom: 0.2rem; }
+.numberone h2 { font-size: clamp(2.6rem, 12vw, 5.4rem); line-height: 0.92; margin-bottom: 1rem; }
+.numberone h2 a { color: #fff; text-decoration: none; }
+.numberone h2 a:hover { text-decoration: underline; text-decoration-thickness: 0.06em; }
+.no1-move { font-size: 1.2rem; font-weight: 600; max-width: var(--measure); margin-top: 1rem; }
+@media (min-width: 56rem) {
+  .no1-body { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+  .no1-move { margin-top: 0; font-size: 1.35rem; }
+  .numberone { padding: 2.2rem 2.5rem 2.6rem; margin: 0 -2.5rem; }
+}
+.no1-why { color: #c9d0ff; max-width: var(--measure); }
+.numberone .more { color: #fff; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin: 1.2rem 0 0; }
+.buy {
+  display: inline-block; background: var(--cobalt); color: #fff; text-decoration: none;
+  font-weight: 700; padding: 0.72rem 1.15rem; border-radius: 6px; line-height: 1.2;
+}
+.buy:hover { background: var(--ink); }
+.buy-big { font-size: 1.15rem; padding: 0.9rem 1.4rem; }
+.numberone .buy { background: var(--coral); color: var(--ink); }
+.numberone .buy:hover { background: var(--sun); }
+
+/* ---------- charts ---------- */
+.bigchart { display: block; width: 100%; height: auto; max-width: 34rem; }
+.bigchart .grid { stroke: var(--bar); stroke-width: 1; }
+.bigchart .axis { fill: var(--muted); font: 500 14px var(--font); }
+.bigchart .area { fill: var(--wash); }
+.bigchart .line { fill: none; stroke: var(--cobalt); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.bigchart .band-then { fill: var(--sun); opacity: 0.5; }
+.bigchart .band-now { fill: var(--coral); opacity: 0.35; }
+.bigchart .mark { font: 700 14px var(--font); fill: var(--ink); }
+.bigchart .band-out { fill: var(--bar); opacity: 0.28; }
+.bigchart .mark.out { font-weight: 500; font-size: 12.5px; fill: var(--muted); }
+.numberone .bigchart .grid { stroke: #3b4797; }
+.numberone .bigchart .axis { fill: #aab3f5; }
+.numberone .bigchart .area { fill: #1f2d87; }
+.numberone .bigchart .line { stroke: #fff; }
+.numberone .bigchart .band-then { opacity: 0.85; }
+.numberone .bigchart .band-now { opacity: 0.9; }
+.numberone .bigchart .mark { fill: #fff; }
+.numberone .bigchart .band-out { fill: #3b4797; opacity: 0.4; }
+.numberone .bigchart .mark.out { fill: #aab3f5; }
+/* The line draws itself once. If the animation never runs, the line is simply there. */
+.bigchart.draw .line { animation: draw 1.8s cubic-bezier(0.3, 0.6, 0.2, 1) 0.25s both; }
+@keyframes draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .bigchart.draw .line { animation: none; } }
+
+.waveform { display: block; width: 100%; height: 44px; }
+.wf-bar { fill: var(--bar); }
+.wf-then { fill: var(--sun); }
+.wf-now { fill: var(--coral); }
+.wf-out { fill: var(--muted); opacity: 0.45; }
+
+/* ---------- home: the chart ---------- */
+.chart { padding-top: 2.6rem; }
+.key { color: var(--muted); font-size: 0.92rem; margin: 0.7rem 0 0.4rem; }
+.k { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; vertical-align: -0.08em; margin-left: 0.6rem; }
+.k:first-child { margin-left: 0; }
+.k-then { background: var(--sun); }
+.k-now { background: var(--coral); }
+.key a { color: inherit; }
+.key-note { display: block; margin-top: 0.15rem; }
+
+.entries { list-style: none; }
+.entry {
+  display: grid; align-items: center;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  grid-template-areas: "rank what" "rank move" "wave wave" "buy buy";
+  gap: 0.35rem 0.6rem; padding: 1.35rem 0;
+  border-top: 2px solid var(--ink);
+}
+.entry .rank {
+  grid-area: rank; align-self: start;
+  font-weight: 800; font-stretch: 75%; font-size: 3rem; line-height: 0.9; color: var(--cobalt);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.entry .what { grid-area: what; }
+.entry h3 a { color: var(--ink); text-decoration: none; }
+.entry h3 a:hover { text-decoration: underline; text-decoration-thickness: 0.07em; }
+.why { color: var(--muted); font-size: 0.95rem; margin: 0.25rem 0 0; }
+.move { grid-area: move; font-weight: 700; font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.move-main { white-space: nowrap; }
+.move-note { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+.season { background: var(--sun); color: var(--ink); font-size: 0.82rem; font-weight: 700; line-height: 1.2; padding: 0.2rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.move-up { color: #d63a1e; }
+.move-down, .move-level { color: var(--muted); }
+.entry .wave { grid-area: wave; display: block; margin-top: 0.35rem; }
+.entry .buy, .entry .nobuy { grid-area: buy; justify-self: start; margin-top: 0.5rem; }
+.nobuy { font-weight: 700; color: var(--ink); }
+.flag { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 700; }
+.flag a { color: #b02a12; }
+
+@media (min-width: 56rem) {
+  .entry {
+    grid-template-columns: 4.6rem minmax(0, 1.5fr) 9.5rem minmax(9rem, 1fr) auto;
+    grid-template-areas: "rank what move wave buy";
+    gap: 0 1.4rem; padding: 1.25rem 0;
+  }
+  .entry .rank { font-size: 3.6rem; align-self: center; }
+  .entry .wave, .entry .buy, .entry .nobuy { margin-top: 0; }
+  .entry .nobuy { max-width: 10.5rem; text-align: right; }
+  .move { flex-direction: column; align-items: flex-end; text-align: right; }
+  .move-note { display: block; }
+}
+
+/* ---------- home: watch and method ---------- */
+.watch, .how, .outside { padding-top: 3rem; max-width: 46rem; }
+.watch h2, .how h2, .outside h2 { margin-bottom: 0.7rem; }
+.outside ol { border-top: 2px solid var(--ink); margin-top: 1rem; list-style: none; }
+.outside li {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); grid-template-areas: "n name" "n fig";
+  gap: 0.05rem 0.4rem; padding: 0.6rem 0; border-bottom: 1px solid var(--bar);
+}
+.outside .n { grid-area: n; font-weight: 800; font-stretch: 75%; font-size: 1.35rem; line-height: 1.2; color: var(--cobalt); font-variant-numeric: tabular-nums; }
+.outside li a { grid-area: name; color: var(--ink); font-weight: 700; }
+.outside .fig { grid-area: fig; font-size: 0.92rem; font-weight: 600; }
+@media (min-width: 34rem) {
+  .outside li { grid-template-columns: 2.4rem minmax(0, 1fr) auto; grid-template-areas: "n name fig"; align-items: baseline; }
+}
+.watch ul { list-style: none; border-top: 2px solid var(--ink); margin-top: 1rem; }
+.watch li { padding: 0.7rem 0; border-bottom: 1px solid var(--bar); display: grid; gap: 0.1rem; }
+.watch li { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.2rem 1rem; }
+.watch li strong { font-weight: 700; }
+.watch li a { font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
+
+/* ---------- product page ---------- */
+.pick, .prose { padding-top: 1rem; }
+.crumb { font-size: 0.95rem; margin-bottom: 1.4rem; }
+.pick-rank { font-weight: 700; color: var(--cobalt); font-size: 1.1rem; margin-bottom: 0.2rem; }
+.pick h1, .prose h1 { font-size: clamp(2.5rem, 10vw, 4.6rem); max-width: 16ch; margin-bottom: 1rem; }
+.lede { font-size: 1.25rem; line-height: 1.4; max-width: var(--measure); }
+.pick section { padding-top: 2.4rem; max-width: 46rem; }
+.pick section > h2, .prose h2 { margin-bottom: 0.8rem; }
+.pick section > p, .prose p, .prose li { max-width: var(--measure); }
+.fine { color: var(--muted); font-size: 0.92rem; }
+.safety { border: 3px solid var(--coral); border-radius: 8px; padding: 1rem 1.1rem 0.3rem; margin: 1.4rem 0 0.4rem; max-width: var(--measure); }
+.safety h2 { font-size: 1.3rem; margin-bottom: 0.45rem; }
+
+.facts { display: grid; gap: 0; margin: 1.2rem 0 0; border-top: 2px solid var(--ink); }
+.facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--bar); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 800; font-stretch: 75%; font-size: 1.5rem; white-space: nowrap; }
+
+.parts { list-style: none; margin: 1rem 0; }
+.parts li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(3rem, 1fr) 4.2rem; align-items: center; gap: 0.7rem; padding: 0.3rem 0; font-size: 0.95rem; }
+.pb { display: block; height: 0.7rem; background: var(--wash); border-radius: 2px; overflow: hidden; }
+.pb i { display: block; height: 100%; background: var(--cobalt); }
+.pv { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.typed { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.typed li { border: 2px solid var(--ink); border-radius: 999px; padding: 0.3rem 0.9rem; font-size: 0.98rem; }
+.variants { list-style: none; border-top: 2px solid var(--ink); }
+.variants li { border-bottom: 1px solid var(--bar); }
+.variants a { display: block; padding: 0.7rem 0; font-weight: 700; }
+.variants + .fine { margin-top: 0.6rem; }
+.check { padding-left: 1.2rem; max-width: var(--measure); }
+.check li { margin-bottom: 0.55rem; }
+.also { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+.also a { font-weight: 700; }
+
+/* ---------- text pages ---------- */
+.prose h2 { margin-top: 2.2rem; }
+.prose ul, .prose ol { padding-left: 1.2rem; margin-bottom: 1rem; }
+.prose li { margin-bottom: 0.45rem; }
+
+/* ---------- foot ---------- */
+.foot { border-top: 2px solid var(--ink); margin-top: 3rem; padding-top: 1.4rem; padding-bottom: 3rem; color: var(--muted); font-size: 0.93rem; }
+.foot p { max-width: 46rem; }
+.foot-disclosure { color: var(--ink); font-weight: 600; }
+.foot a { margin-right: 1.2rem; }

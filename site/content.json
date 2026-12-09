@@ -1,0 +1,371 @@
+{
+ "bedside carafe": {
+  "plural": "bedside carafes",
+  "what": "A small water jug with a matching glass that doubles as its lid, made to sit on a nightstand.",
+  "check": [
+   "Check the capacity against how much you drink overnight.",
+   "The glass should sit snugly on the neck so dust stays out.",
+   "See whether it is dishwasher safe. Narrow necks are hard to wash by hand."
+  ]
+ },
+ "hotel slippers": {
+  "plural": "hotel slippers",
+  "what": "Light, flat slippers of the kind hotels leave by the bed, sold in multi-packs for guests or travel.",
+  "check": [
+   "Closed toe is warmer. Open toe fits more foot sizes.",
+   "Look for a non-slip sole if they will be worn on tile or wood.",
+   "Multi-packs are usually one size. Check the length before ordering for guests."
+  ]
+ },
+ "nightstand tray": {
+  "plural": "nightstand trays",
+  "what": "A small tray that keeps a watch, glasses, rings and a phone in one place by the bed.",
+  "check": [
+   "Measure the top of your nightstand first, and leave room for a lamp.",
+   "A raised lip stops small things rolling off.",
+   "Leather and felt are quiet. Metal and marble are easier to wipe clean."
+  ]
+ },
+ "record player": {
+  "plural": "record players",
+  "what": "A turntable for vinyl records. All-in-one models have speakers built in. Others need separate speakers or an amplifier.",
+  "check": [
+   "Built-in speakers are convenient but small. A line-out or Bluetooth output lets you upgrade later.",
+   "Check which speeds it plays. 33 and 45 rpm cover almost all modern records.",
+   "A replaceable stylus matters, because the needle wears out with use."
+  ]
+ },
+ "cassette player": {
+  "plural": "cassette players",
+  "what": "A portable or tabletop player for cassette tapes, often with a radio, and sometimes with Bluetooth or USB recording.",
+  "check": [
+   "Decide between portable, with headphones and batteries, and tabletop, with speakers.",
+   "To copy old tapes to a computer, look for USB or a line-out socket.",
+   "Auto-reverse plays both sides without flipping the tape."
+  ]
+ },
+ "crochet kit for beginners": {
+  "name": "Beginner Crochet Kit",
+  "plural": "beginner crochet kits",
+  "what": "A box with yarn, a hook and step-by-step instructions for a first crochet project, usually a small animal or plant.",
+  "check": [
+   "Kits with video lessons are far easier to follow than printed diagrams.",
+   "Thick, light-coloured yarn makes stitches easier to see.",
+   "Check the kit includes everything: hook, stuffing, needle and stitch markers."
+  ]
+ },
+ "paint party kit": {
+  "plural": "paint party kits",
+  "what": "A set of small canvases, paints and brushes so several people can paint the same picture together at home.",
+  "check": [
+   "Count the canvases and brushes against your guest list.",
+   "Pre-drawn canvases suit beginners. Blank ones suit confident painters.",
+   "Acrylic paint stains fabric. Plan for table covers and aprons."
+  ]
+ },
+ "strategy board games": {
+  "plural": "strategy board games",
+  "what": "Board games won by planning more than luck, from short two-player duels to evening-long group games.",
+  "check": [
+   "Check the player count and playing time on the box against your group.",
+   "The recommended age is a fair guide to how hard the rules are.",
+   "If your group is new to these games, start with one that plays in under an hour."
+  ]
+ },
+ "jigsaw puzzles for adults": {
+  "plural": "jigsaw puzzles for adults",
+  "what": "Jigsaw puzzles of 500 pieces and up, with detailed art made for a table and a few evenings.",
+  "check": [
+   "Piece count sets the difficulty: 500 is a relaxed evening, 1000 is a project.",
+   "Check the finished size against your table.",
+   "Thick, tightly cut pieces hold together when you move sections around."
+  ]
+ },
+ "electrolyte powder": {
+  "plural": "electrolyte powders",
+  "what": "A powdered drink mix with sodium, potassium and other minerals, stirred into water. Sold in tubs or single-serve sticks.",
+  "check": [
+   "Read the sodium and sugar per serving. Brands differ a lot.",
+   "Single-serve sticks travel well. Tubs cost less per serving.",
+   "If you take medication or have a kidney, heart or blood-pressure condition, ask a doctor before using these daily."
+  ]
+ },
+ "matching pajamas": {
+  "plural": "matching pajamas",
+  "what": "Pajama sets sold in the same print across sizes, so a family or a group of friends can wear the same pair.",
+  "check": [
+   "Check every size you need is in stock before ordering any.",
+   "Order early for a set date. Popular prints sell out in single sizes.",
+   "Cotton breathes. Fleece is warmer but runs hot indoors."
+  ]
+ },
+ "peel off face mask": {
+  "name": "Peel-Off Face Mask",
+  "plural": "peel-off face masks",
+  "what": "A gel mask that dries on the skin and peels away in one layer.",
+  "check": [
+   "Check the ingredient list if you have sensitive skin, and patch-test first.",
+   "Keep it off eyebrows and the hairline. Peeling can pull hairs.",
+   "Charcoal types grip hardest. Gentler gel types suit dry skin."
+  ]
+ },
+ "floor mattress": {
+  "plural": "floor mattresses",
+  "what": "A folding or roll-up mattress used directly on the floor for guests, sleepovers or car camping.",
+  "check": [
+   "These are not for babies. An infant needs a firm, flat crib mattress made for infants.",
+   "Thickness decides comfort for adults. Thin pads suit children and short naps.",
+   "Check the folded size against where you will store it, and look for a washable cover."
+  ]
+ },
+ "retro boombox": {
+  "plural": "retro boomboxes",
+  "what": "A portable radio with a tape or CD player, styled like the 1980s originals and usually with Bluetooth added.",
+  "check": [
+   "Check what it plays: cassette, CD, radio, Bluetooth or USB. Few play everything.",
+   "See whether it runs on batteries as well as mains power.",
+   "Speaker size matters more than wattage claims for a full sound."
+  ]
+ },
+ "paracord lanyard": {
+  "plural": "paracord lanyards",
+  "what": "A braided cord strap for keys, a whistle or an ID card, often worn clipped to a bag.",
+  "check": [
+   "A neck lanyard should have a breakaway clasp for safety.",
+   "Check the clip type: a carabiner for bags, a swivel hook for keys.",
+   "Length is fixed on most. Measure where it will hang."
+  ]
+ },
+ "rugby shirt": {
+  "plural": "rugby shirts",
+  "what": "A heavy cotton long-sleeved shirt with a contrast collar, usually in bold horizontal stripes.",
+  "check": [
+   "Traditional rugby shirts are cut roomy. Read the size chart before sizing up.",
+   "Heavier cotton holds its shape and lasts longer.",
+   "Rubber buttons are the classic detail, made so they do not scratch."
+  ]
+ },
+ "plaid headband": {
+  "plural": "plaid headbands",
+  "what": "A fabric headband in a tartan or check pattern, padded or knotted.",
+  "check": [
+   "Padded bands sit higher on the head. Flat ones are easier to wear all day.",
+   "Check the width against the photos.",
+   "Velvet-lined bands slip less on fine hair."
+  ]
+ },
+ "silver hoop earrings": {
+  "plural": "silver hoop earrings",
+  "what": "Round hoop earrings in silver or silver-tone metal, from small huggies to large statement hoops.",
+  "check": [
+   "Check the metal. Sterling silver is marked 925. Silver-tone plating can wear off.",
+   "The diameter in millimetres tells you the real size.",
+   "If your ears are sensitive, look for nickel-free posts."
+  ]
+ },
+ "waist beads": {
+  "plural": "waist beads",
+  "what": "Strands of small beads worn around the waist or hips, tied on or fastened with a clasp.",
+  "check": [
+   "Tie-on strands are cut to fit. Clasp and elastic strands come off easily.",
+   "Measure where you want them to sit and compare with the stated length.",
+   "Glass beads keep their colour better than coated plastic."
+  ]
+ },
+ "temporary tattoos": {
+  "plural": "temporary tattoos",
+  "what": "Skin-safe transfer tattoos applied with water.",
+  "check": [
+   "Check how long they last: some fade in days, others are sold as lasting one to two weeks.",
+   "Bulk packs vary in sheet size. Count the designs, not the sheets.",
+   "Look for cosmetic-grade, skin-safe wording, and patch-test on children."
+  ]
+ },
+ "ornate mirror": {
+  "plural": "ornate mirrors",
+  "what": "A wall or floor mirror with a carved or moulded decorative frame, often in gold or aged finishes.",
+  "check": [
+   "Check the weight and the wall fixings included. Large framed mirrors are heavy.",
+   "Frames are usually resin or wood. Resin is lighter.",
+   "Compare the overall size with the size of the glass itself."
+  ]
+ },
+ "kitten heels": {
+  "plural": "kitten heels",
+  "what": "Shoes with a short, slim heel.",
+  "check": [
+   "Heel height is listed in inches. Compare it with a pair you already own.",
+   "A back strap or closed back helps the shoe stay on.",
+   "Read the sizing notes. Pointed toes often run narrow."
+  ]
+ },
+ "maxi slip skirt": {
+  "plural": "maxi slip skirts",
+  "what": "A long, bias-cut skirt in satin or a similar smooth fabric.",
+  "check": [
+   "Check the length in inches against your height.",
+   "An elastic waist is easier to fit than a side zip.",
+   "Thin satin shows lines. Look for a lined or heavier fabric."
+  ]
+ },
+ "chunky layered necklace": {
+  "plural": "chunky layered necklaces",
+  "what": "Several heavy chains or strands worn together, sold as one piece or as a set.",
+  "check": [
+   "Check whether the layers are joined or separate. Separate chains can be worn alone.",
+   "Look at the stated lengths so the layers do not tangle.",
+   "Plated metal can wear off. Check the base metal if your skin reacts."
+  ]
+ },
+ "face sculpting brush": {
+  "plural": "face sculpting brushes",
+  "what": "A soft brush sold for facial massage routines.",
+  "check": [
+   "Sellers make big claims for these. Treat it as a massage tool, not a treatment.",
+   "Soft, dense bristles are gentler on skin.",
+   "Check how it is cleaned, since it touches your face every day."
+  ]
+ },
+ "podcast microphone": {
+  "plural": "podcast microphones",
+  "what": "A microphone built for speech. USB models plug straight into a computer. XLR models need an audio interface.",
+  "check": [
+   "USB is simplest for one person. XLR suits a setup with a mixer or interface.",
+   "A dynamic microphone picks up less room noise than a condenser.",
+   "Check whether a stand, shock mount and pop filter are included."
+  ]
+ },
+ "adjustable roller skates": {
+  "plural": "adjustable roller skates",
+  "what": "Roller skates with a boot that adjusts across several sizes, made for growing children.",
+  "check": [
+   "Check the size range covers the child's current size with room to grow.",
+   "Protective gear is usually sold separately: helmet, knee, elbow and wrist pads.",
+   "Softer wheels grip outdoors. Harder wheels roll faster on smooth floors."
+  ]
+ },
+ "wooden train set": {
+  "plural": "wooden train sets",
+  "what": "A set of wooden track pieces, trains and scenery for young children.",
+  "check": [
+   "Check the age rating. Small parts are a choking risk for children under three.",
+   "Most wooden track brands fit each other, but check before mixing.",
+   "Count the track pieces. A big box can be mostly scenery."
+  ]
+ },
+ "stainless steel kettle": {
+  "plural": "stainless steel kettles",
+  "what": "A kettle with a stainless steel body, in stovetop and electric versions.",
+  "check": [
+   "Decide between electric and stovetop. A stovetop kettle must suit your cooktop, including induction.",
+   "A gooseneck spout pours slowly and precisely, which suits pour-over coffee.",
+   "Check whether the inside is all steel if you want no plastic touching the water."
+  ]
+ },
+ "perfume gift set": {
+  "plural": "perfume gift sets",
+  "what": "A boxed fragrance set: several miniatures, or one bottle with a matching lotion or travel spray.",
+  "check": [
+   "Check the bottle sizes in millilitres. Miniatures can be very small.",
+   "Eau de parfum is stronger and lasts longer than eau de toilette.",
+   "Buy from the brand or an authorised seller to avoid fakes."
+  ]
+ },
+ "titanium frying pan": {
+  "plural": "titanium frying pans",
+  "what": "A frying pan with a titanium cooking surface or a titanium-strengthened coating.",
+  "check": [
+   "'Titanium' can mean a solid titanium surface or a strengthened nonstick coating. Read which one you are buying.",
+   "Check it suits your cooktop, including induction.",
+   "See whether it is oven safe, and to what temperature."
+  ]
+ },
+ "dumpling squishy": {
+  "plural": "dumpling squishies",
+  "what": "A soft squeeze toy shaped like a dumpling.",
+  "check": [
+   "Check the brand and model against the official recall list before you buy or keep one.",
+   "Avoid toys with loose beads or liquid inside if young children are in the house.",
+   "Never heat or microwave a squishy toy, and keep it out of hot cars and direct sun."
+  ],
+  "nolink": true,
+  "safety": "Since September 2026 the US Consumer Product Safety Commission has recalled several squishy dumpling and bun toys, because the water beads inside can swell if a child swallows them. Some of the recalled toys were sold on Amazon. We do not link to this product. If you already own one, check it against the official recall list."
+ },
+ "needoh": {
+  "name": "NeeDoh",
+  "plural": "NeeDoh toys",
+  "what": "A brand of soft, stretchy squeeze toys with a dough-like filling.",
+  "check": [
+   "Buy the genuine Schylling NeeDoh from a seller you trust. The safety regulator warns that fake squishy toys may not meet US safety rules.",
+   "There are many shapes and firmness levels. Check which one the listing is for.",
+   "Check the age rating on the pack, and read the heat warning with your child."
+  ],
+  "safety": "Do not heat, microwave or freeze a NeeDoh, and do not leave one in a hot car or in direct sun. Doctors have treated children for burns after heated toys burst, and the US Consumer Product Safety Commission warns against heating any squishy toy. The maker prints the same warning on the box."
+ },
+ "jellycat": {
+  "name": "Jellycat",
+  "plural": "Jellycat toys",
+  "what": "A brand of soft toys known for animals, foods and plants with stitched faces.",
+  "check": [
+   "Sizes have names such as small, medium and huge. Check the height in inches.",
+   "Imitations are common. Buy from the brand's own store or a seller you trust.",
+   "Some designs are retired and resold at high prices."
+  ]
+ },
+ "beyblade x": {
+  "name": "Beyblade X",
+  "plural": "Beyblade X tops",
+  "what": "The current generation of Beyblade battling tops, sold as single tops, starter packs with a launcher, and stadium sets.",
+  "check": [
+   "A top needs a launcher. Starter packs include one. Single tops may not.",
+   "Check whether a stadium is included or sold separately.",
+   "Check that parts are from the X line before mixing them with older Beyblades."
+  ]
+ },
+ "espresso machine": {
+  "plural": "espresso machines",
+  "what": "A machine that forces hot water through ground coffee under pressure. Types run from manual to fully automatic.",
+  "check": [
+   "Decide how hands-on you want to be: manual, semi-automatic, automatic or capsule.",
+   "A built-in grinder saves space. A separate grinder is easier to upgrade.",
+   "Measure the height under your cabinets, and check the water tank is easy to reach."
+  ]
+ },
+ "stand mixer": {
+  "plural": "stand mixers",
+  "what": "A countertop mixer with a fixed bowl and a motor head for dough, batter and whipping.",
+  "check": [
+   "Bowl size in quarts decides the batch size.",
+   "Tilt-head models are shorter. Bowl-lift models handle heavier dough.",
+   "Check which attachments are in the box: flat beater, dough hook, whisk."
+  ]
+ },
+ "robot vacuum": {
+  "plural": "robot vacuums",
+  "what": "A self-driving vacuum cleaner that maps rooms and returns to its dock to charge.",
+  "check": [
+   "A self-emptying dock adds cost and saves the job of emptying it.",
+   "Check its height against the gap under your sofa and bed.",
+   "If you have pets or rugs, read how it handles hair and carpet edges."
+  ]
+ },
+ "flat top griddle": {
+  "plural": "flat top griddles",
+  "what": "An outdoor gas griddle with a flat steel cooking surface instead of grates.",
+  "check": [
+   "The cooking width in inches decides how many people it feeds.",
+   "The steel top needs seasoning and oiling, like cast iron.",
+   "Check whether a lid or cover is included, and where the grease drains."
+  ]
+ },
+ "hair multi styler": {
+  "name": "Hair Multi-Styler",
+  "plural": "hair multi-stylers",
+  "what": "A hot-air styling tool with attachments that dry, curl and smooth hair.",
+  "check": [
+   "Check which attachments suit your hair length. Barrel sizes differ.",
+   "Compare the heat settings, especially for fine or coloured hair.",
+   "Check the voltage if you plan to travel with it."
+  ]
+ }
+}
