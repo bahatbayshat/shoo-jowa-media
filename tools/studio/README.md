@@ -27,3 +27,12 @@ Per-video music integration: `brief` writes an ElevenLabs music prompt timed to 
 
     python3 tools/studio/music_director.py brief timeline.json
     python3 tools/studio/music_director.py pick timeline.json voice.wav m0.wav m1.wav m2.wav m3.wav
+
+## Type system v2 (9 Dec 2026)
+
+- One family: IBM Plex Sans Arabic (SIL OFL 1.1; `assets/fonts/`, licence text next to the files). `Reel.ensure_fonts()` copies the files into a project.
+- Captions: Bold 92 px, no outline, light ink with a short shadow. Two shared scrims (`#scT`, `#scL`) sit behind the caption zones; each caption sets the scrim's strength from the footage under it (`Reel._scrim`: mean brightness plus fine detail of the caption zone) and its size from the caption's own line count and width (`Reel._layout`).
+- Marked words (`hl` accent, `rd` alert): a marker of that colour runs under the word from the right at the moment it is spoken, and the ink turns dark (`--p` 0 to 1, 0.16 s).
+- Labels and tags: Bold 52 px. Quiet caption (`wh`): SemiBold 76 px on its own plate.
+- Covers (`cover()`): the same family; an "accent" line is dark ink on an accent marker.
+- Why Plex: on a three-footage test (dark, busy, bright) at phone scale it kept two lines where the wider faces needed three, and its Bold stays clear once the scrim carries the contrast. Test pages: `/home/claude/reel1/type_lab/` (not in the repo).

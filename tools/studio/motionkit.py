@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""motionkit v1: the reusable core of a reel build plus a library of parametric moves.
+"""motionkit v2: the reusable core of a reel build plus a library of parametric moves.
 
 A build script does:
     m = Reel("R10", n_tokens=85)
@@ -15,8 +15,15 @@ Colours are CSS variables: var(--a) accent, var(--as) soft, var(--al) alert, var
 rgba(var(--ar),x) and rgba(var(--alr),x) are the accent and alert as transparent tints.
 Rules learned from the HyperFrames linter: animate x/y, never left/top; no overlapping tweens on one property;
 a fromTo whose from-state would show before its start needs immediateRender:false.
+
+Type system v2 (9 Dec 2026): one family, IBM Plex Sans Arabic (SIL OFL 1.1, files in assets/fonts next to this
+file, copied into each project by ensure_fonts()). Captions are Bold 92 px with no outline; a soft scrim sits behind
+each caption: its strength is measured from the footage under it (bright or busy footage gets more) and its size
+follows the caption's line count and width. A marked
+word ("hl" accent, "rd" alert) is swept by a marker of that colour at the moment it is spoken, and its ink turns
+dark. Labels and tags are Bold 52 px, the quiet "wh" caption is SemiBold. cover() uses the same family.
 """
-import difflib, glob, json, math, os, random, re, subprocess, sys
+import difflib, glob, json, math, os, random, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
@@ -28,30 +35,40 @@ import palette as PAL
 SR = 48000
 _rng = np.random.default_rng(10)
 
+FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
+FONTS = {"bold": "IBMPlexSansArabic-Bold.ttf", "semibold": "IBMPlexSansArabic-SemiBold.ttf", "medium": "IBMPlexSansArabic-Medium.ttf"}
+INK, DARK = "#f2f2ee", "#0a0a0c"
+
 BASE_CSS = """
-@font-face { font-family: "Alexandria"; src: url("assets/fonts/Alexandria.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-Medium.ttf"); font-weight: 100 500; }
+@font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-Bold.ttf"); font-weight: 700 1000; }
 :root { --a: __A__; --as: __AS__; --al: __AL__; --ar: __AR__; --alr: __ALR__; --ink: #f2f2ee; --c: #0a0a0c; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--c); }
-#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Alexandria", sans-serif; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Plex", sans-serif; }
 .full { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
 video.full { object-fit: cover; }
 #grade { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 72%, rgba(0,0,0,.55) 100%); }
 #vig { background: radial-gradient(ellipse 82% 66% at 50% 50%, rgba(0,0,0,0) 46%, rgba(0,0,0,.66) 100%); }
 #flash { background: #fff; opacity: 0; mix-blend-mode: screen; }
-.tag { position: absolute; padding: 14px 30px 20px; border-radius: 22px; background: rgba(10,10,12,.74); border: 3px solid var(--a);
-  color: var(--ink); font-size: 56px; font-weight: 800; direction: rtl; white-space: nowrap; opacity: 0; box-shadow: 0 0 30px rgba(var(--ar),.35); }
+.tag { position: absolute; padding: 12px 28px 16px; border-radius: 20px; background: rgba(10,10,12,.78); border: 3px solid var(--a);
+  color: var(--ink); font-size: 52px; font-weight: 700; direction: rtl; white-space: nowrap; opacity: 0; box-shadow: 0 0 30px rgba(var(--ar),.35); }
 .tag b { color: var(--a); }
 .tag.al { border-color: var(--al); box-shadow: 0 0 30px rgba(var(--alr),.45); }
 .tag.al b { color: var(--al); }
 svg.g { position: absolute; opacity: 0; overflow: visible; }
-.cap { position: absolute; left: 90px; top: 300px; width: 900px; text-align: center; direction: rtl; font-size: 94px; font-weight: 800;
-  line-height: 1.16; color: var(--ink); -webkit-text-stroke: 12px #0a0a0c; paint-order: stroke fill; text-shadow: 0 10px 30px rgba(0,0,0,.55); opacity: 0; }
+.cap { position: absolute; left: 90px; top: 300px; width: 900px; text-align: center; direction: rtl; font-size: 92px; font-weight: 700;
+  line-height: 1.3; color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.7); opacity: 0; }
 .cap.lo { top: 1180px; }
+.scrim { position: absolute; left: -60px; top: 210px; width: 1200px; height: 300px; opacity: 0; transform-origin: 50% 0;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6,6,9,.78) 0%, rgba(6,6,9,.58) 48%, rgba(6,6,9,0) 100%); }
+.scrim.lo { top: 1090px; }
 .cap .w { display: inline-block; opacity: .28; }
-.cap .hl { color: var(--a); font-weight: 900; }
-.cap .rd { color: var(--al); font-weight: 900; }
-.cap.wh { font-size: 78px; font-weight: 600; color: var(--as); -webkit-text-stroke: 0px #0a0a0c; text-shadow: 0 0 26px rgba(var(--ar),.45), 0 8px 24px rgba(0,0,0,.6); }
+.cap .hl, .cap .rd { --p: 0; line-height: 1.16; padding: 0 20px 8px; border-radius: 16px;
+  background: linear-gradient(var(--a), var(--a)) no-repeat 100% 50% / calc(var(--p) * 100%) 100%; }
+.cap .rd { background-image: linear-gradient(var(--al), var(--al)); }
+.cap.wh { font-size: 76px; font-weight: 600; color: var(--as); text-shadow: 0 0 26px rgba(var(--ar),.45), 0 8px 24px rgba(0,0,0,.6); }
 .cap.wh .in { background: rgba(10,10,12,.66); padding: 4px 26px 16px; border-radius: 28px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 """
 
@@ -209,15 +226,77 @@ class Reel:
             s = self.ws(a); e = self.ws(G[k + 1][0]) if k + 1 < len(G) else self.T - 0.05
             self.CAPS.append((round(s, 3), round(min(e, self.we(b) + 0.35) if k + 1 < len(G) else e, 3), a, b, st))
 
-    def _cap_html(self, i, a, b, st):
+    @staticmethod
+    def _marks(st):
+        """Split a caption style string "hl:3,4;rd:9;wh;lo" into ({token: "hl" | "rd"}, ["wh", "lo"])."""
         marks, flags = {}, []
         for part in st.split(";"):
             if ":" in part:
                 k, idx = part.split(":"); marks.update({int(j): k for j in idx.split(",")})
             elif part:
                 flags.append(part)
+        return marks, flags
+
+    def _scrim(self, s, e, lo):
+        """Strength 0.35..1 of the scrim behind a caption, measured on the footage under it: the mean brightness and
+        the amount of fine detail in the caption zone of the frame on screen at the caption's midpoint."""
+        t = (s + e) / 2
+        (sid, f), a = next((((sid, f), a) for (sid, f), a, b in zip(self.SHOTS, self.C[:-1], self.C[1:]) if a <= t < b),
+                           (self.SHOTS[-1], self.C[-2]))
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0.0, t - a):.2f}", "-i", f"{self.HF}/assets/{f}", "-frames:v", "1",
+                              "-vf", f"crop=1080:460:0:{1090 if lo else 210},scale=270:115,format=gray", "-f", "rawvideo", "-"],
+                             capture_output=True).stdout
+        if len(raw) != 270 * 115:
+            return 0.85
+        g = np.frombuffer(raw, np.uint8).astype(float).reshape(115, 270) / 255
+        if not lo:
+            g = g * 0.78                                    # the top zone already sits under the #grade gradient
+        busy = np.abs(np.diff(g, axis=1)).mean() + np.abs(np.diff(g, axis=0)).mean()
+        return round(float(np.clip(0.35 + 1.1 * g.mean() + 4.0 * busy, 0.35, 1.0)), 2)
+
+    def _layout(self, a, b, marks, size=92, width=900):
+        """Estimated (number of lines, widest line in px) of a caption, from the Bold face's own metrics."""
+        from PIL import ImageFont
+        f = ImageFont.truetype(f"{FONTS_DIR}/{FONTS['bold']}", size)
+        sp, rows, cur = f.getlength(" "), [], 0.0
+        for j in range(a, b + 1):
+            w = f.getlength(self.TOK[j].replace("...", "…"), direction="rtl", language="ar") + (40 if j in marks else 0)
+            if cur and cur + sp + w > width:
+                rows.append(cur); cur = w
+            else:
+                cur = cur + sp + w if cur else w
+        rows.append(cur)
+        return len(rows), max(rows)
+
+    def _cap_html(self, i, a, b, st):
+        marks, flags = self._marks(st)
         words = " ".join(f'<span class="w {marks.get(j, "")}" id="w{j}">{self.TOK[j].replace("...", "…")}</span>' for j in range(a, b + 1))
         return f'    <div id="c{i}" class="cap {" ".join(flags)}"><span class="in">{words}</span></div>'
+
+    def _scrim_js(self):
+        """Tweens for the two shared scrims (#scT top zone, #scL low zone): each caption sets the scrim's strength
+        (measured on the footage) and its size (from the caption's line count and width); the scrim stays up
+        between back-to-back captions and fades out when the zone is empty. "wh" captions carry their own plate."""
+        zones, js = {"T": [], "L": []}, []
+        for s, e, a, b, st in self.CAPS:
+            marks, flags = self._marks(st)
+            if "wh" in flags:
+                continue
+            n, wmax = self._layout(a, b, marks)
+            zones["L" if "lo" in flags else "T"].append((s, e, self._scrim(s, e, "lo" in flags), (n * 120 + 180) / 300, min(1.0, (wmax + 330) / 1200)))
+        for z, items in zones.items():
+            for k, (s, e, sc, ky, kx) in enumerate(items):
+                js.append(f'tl.to("#sc{z}",{{opacity:{sc},scaleX:{kx:.3f},scaleY:{ky:.3f},duration:0.12,ease:"power2.out"}},{s:.3f});')
+                if k + 1 == len(items) or items[k + 1][0] - e >= 0.15:
+                    js.append(f'tl.to("#sc{z}",{{opacity:0,duration:0.1}},{max(e, s + 0.13):.3f});')
+        return js
+
+    def ensure_fonts(self):
+        """Copy the type system's font files into the project (assets/fonts) when they are missing."""
+        os.makedirs(f"{self.HF}/assets/fonts", exist_ok=True)
+        for f in FONTS.values():
+            if not os.path.exists(f"{self.HF}/assets/fonts/{f}"):
+                shutil.copy(f"{FONTS_DIR}/{f}", f"{self.HF}/assets/fonts/{f}")
 
     # -- sound
     def sfx(self, at, sig, gain=1.0, pan=0.0):
@@ -278,6 +357,7 @@ class Reel:
 
     def write(self, extra_timeline=None):
         T, C = self.T, self.C
+        self.ensure_fonts()
         css = (BASE_CSS.replace("__ALR__", self.alr).replace("__AR__", self.ar).replace("__AS__", self.AS)
                .replace("__AL__", self.AL).replace("__A__", self.A) + "\n".join(self.css))
         vids = "\n".join(f'  <video id="{sid}" class="clip full" data-start="{a}" data-duration="{b - a:.3f}" data-track-index="0" '
@@ -296,6 +376,8 @@ class Reel:
 {body}
     <div id="vig" class="full"></div>
     <div id="flash" class="full"></div>
+    <div id="scT" class="scrim"></div>
+    <div id="scL" class="scrim lo"></div>
 {caps}
   </div>
 </div>
@@ -312,14 +394,20 @@ class Reel:
         for c in C[1:-1]:
             js.append(f'tl.set("#flash",{{opacity:0.14}},{c}); tl.to("#flash",{{opacity:0,duration:0.14}},{c + 0.001:.3f});')
         js += self.js
+        js += self._scrim_js()
         for i, (s, e, a, b, st) in enumerate(self.CAPS):
             js.append(f'tl.fromTo("#c{i}",{{opacity:0,y:18}},{{opacity:1,y:0,duration:0.12,ease:"power2.out"}},{s:.3f});')
+            marks = self._marks(st)[0]
             for w in range(a, b + 1):
-                js.append(f'tl.fromTo("#w{w}",{{opacity:0.28,scale:0.92}},{{opacity:1,scale:1,duration:0.1,ease:"back.out(3)"}},{max(s, self.ws(w) - 0.02):.3f});')
+                tw = max(s, self.ws(w) - 0.02)
+                js.append(f'tl.fromTo("#w{w}",{{opacity:0.28,scale:0.92}},{{opacity:1,scale:1,duration:0.1,ease:"back.out(3)"}},{tw:.3f});')
+                if w in marks:                              # marker sweep: the colour runs under the word as it is spoken
+                    js.append(f'tl.fromTo("#w{w}",{{"--p":0,color:"{INK}"}},{{"--p":1,color:"{DARK}",duration:0.16,ease:"power2.out",immediateRender:false}},{tw:.3f});')
+                    js.append(f'tl.set("#w{w}",{{textShadow:"none"}},{tw:.3f});')
             js.append(f'tl.set("#c{i}",{{opacity:0}},{e:.3f});')
         js += ['window.__timelines = window.__timelines || {};', 'window.__timelines["main"] = tl;', 'tl.seek(0);']
         open(f"{self.HF}/index.html", "w").write(html + "<script>\n" + "\n".join(js) + "\n</script>\n</body></html>\n")
-        tlj = {"T": T, "cuts": C, "palette": self.PAL["palette"], "caps": len(self.CAPS), "moves": self.moves}
+        tlj = {"T": T, "cuts": C, "palette": self.PAL["palette"], "caps": len(self.CAPS), "moves": self.moves, "type": "plex-v2"}
         tlj.update(extra_timeline or {})
         json.dump(tlj, open(f"{self.R}/timeline.json", "w"), ensure_ascii=False)
         return tlj
@@ -784,29 +872,37 @@ def shield_draw(m, id, x, y, s, t, check=True):
 # ------------------------------------------------------------------ cover
 def cover(m, clip, t, lines, out=None, dim=0.5):
     """Cover image 1080x1920: one darkened frame of a clip plus the topic question, nothing else.
-    lines = [(text, font_size, "ink" | "accent"), ...] stacked and centred; an accent rule closes the block."""
-    from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+    lines = [(text, font_size, "ink" | "accent"), ...] stacked and centred. An "ink" line is light text with a soft
+    shadow; an "accent" line is dark text on a marker of the reel's accent colour (type system v2, no outlines)."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+    m.ensure_fonts()
     out = out or f"{m.R}/cover.jpg"; tmp = f"{m.HF}/assets/_cover.png"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", f"{m.HF}/assets/{clip}", "-frames:v", "1", tmp], check=True)
     im = ImageEnhance.Brightness(Image.open(tmp).convert("RGB").resize((1080, 1920))).enhance(dim)
     shade = Image.new("L", (1, 1920)); shade.putdata([int(150 * max(0, 1 - abs(y - 960) / 760)) for y in range(1920)])
     im.paste(Image.new("RGB", (1080, 1920), (6, 6, 10)), (0, 0), shade.resize((1080, 1920)))
+    font = lambda size: ImageFont.truetype(f"{m.HF}/assets/fonts/{FONTS['bold']}", size)
+    kw = dict(direction="rtl", language="ar")
+    adv = lambda size, kind: int(size * (1.72 if kind == "accent" else 1.36))
+    total = sum(adv(s, k) for _, s, k in lines); y0 = 960 - total // 2 - 40
     d = ImageDraw.Draw(im)
-    def font(size, weight=800):
-        f = ImageFont.truetype(f"{m.HF}/assets/fonts/Alexandria.ttf", size)
-        try:
-            f.set_variation_by_axes([weight])
-        except Exception:
-            pass
-        return f
-    adv = lambda size, kind: int(size * (1.52 if kind == "accent" else 1.34))
-    total = sum(adv(s, k) for _, s, k in lines); y = 960 - total // 2 - 40
+    rows, y = [], y0
     for text, size, kind in lines:
-        f = font(size, 900 if kind == "accent" else 700)
-        w = d.textlength(text, font=f, direction="rtl", language="ar")
-        d.text(((1080 - w) / 2, y), text, font=f, fill=m.A if kind == "accent" else "#f2f2ee", direction="rtl", language="ar",
-               stroke_width=6, stroke_fill="#0a0a0c")
-        y += adv(size, kind)
-    d.rounded_rectangle([190, y + 36, 890, y + 44], radius=4, fill=m.A)
+        f = font(size); w = d.textlength(text, font=f, **kw)
+        rows.append((text, f, size, kind, (1080 - w) / 2, y, w)); y += adv(size, kind)
+    soft = Image.new("RGBA", im.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(soft)
+    for text, f, size, kind, x, y, w in rows:
+        if kind != "accent":
+            ds.text((x, y + 8), text, font=f, fill=(0, 0, 0, 215), **kw)
+    im.paste(soft.filter(ImageFilter.GaussianBlur(16)), (0, 0), soft.filter(ImageFilter.GaussianBlur(16)))
+    d = ImageDraw.Draw(im)
+    for text, f, size, kind, x, y, w in rows:
+        if kind == "accent":
+            l, t0, r, b0 = d.textbbox((x, y), text, font=f, **kw)
+            px, py = int(size * 0.26), int(size * 0.20)
+            d.rounded_rectangle([l - px, t0 - py, r + px, b0 + py], radius=int(size * 0.2), fill=m.A)
+            d.text((x, y), text, font=f, fill=DARK, **kw)
+        else:
+            d.text((x, y), text, font=f, fill=INK, **kw)
     im.save(out, quality=92)
     return out
