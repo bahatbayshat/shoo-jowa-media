@@ -17,9 +17,11 @@ Rules learned from the HyperFrames linter: animate x/y, never left/top; no overl
 a fromTo whose from-state would show before its start needs immediateRender:false.
 
 Type system v2 (9 Dec 2026): one family, IBM Plex Sans Arabic (SIL OFL 1.1, files in assets/fonts next to this
-file, copied into each project by ensure_fonts()). Captions are Bold 92 px with no outline; a soft scrim sits behind
+file, copied into each project by ensure_fonts()). Captions are Bold 100 px (CAP_PX) with no outline; a soft scrim sits behind
 each caption: its strength is measured from the footage under it (bright or busy footage gets more) and its size
-follows the caption's line count and width. A marked
+follows the caption's line count and width. Lines are balanced (no one-word last line) and write() warns when
+a caption needs more than two lines. The low caption zone ("lo") is 88 px, x 130-870 from y 1000, inside the
+text-safe box of both apps. A marked
 word ("hl" accent, "rd" alert) is swept by a marker of that colour at the moment it is spoken, and its ink turns
 dark. Labels and tags are Bold 52 px, the quiet "wh" caption is SemiBold. cover() uses the same family.
 """
@@ -38,6 +40,11 @@ _rng = np.random.default_rng(10)
 FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
 FONTS = {"bold": "IBMPlexSansArabic-Bold.ttf", "semibold": "IBMPlexSansArabic-SemiBold.ttf", "medium": "IBMPlexSansArabic-Medium.ttf"}
 INK, DARK = "#f2f2ee", "#0a0a0c"
+CAP_PX = 100                                   # caption size; the line pitch is 1.3 x this
+CAP_LH = round(CAP_PX * 1.3)
+CAP_W = 900                                    # top caption block: x 90-990, text from y 300
+LO_PX, LO_W = 88, 740                          # low caption block: x 130-870, text from y 1000 (clear of the action rail and bottom UI)
+LO_LH = round(LO_PX * 1.3)
 
 BASE_CSS = """
 @font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-Medium.ttf"); font-weight: 100 500; }
@@ -58,14 +65,14 @@ video.full { object-fit: cover; }
 .tag.al { border-color: var(--al); box-shadow: 0 0 30px rgba(var(--alr),.45); }
 .tag.al b { color: var(--al); }
 svg.g { position: absolute; opacity: 0; overflow: visible; }
-.cap { position: absolute; left: 90px; top: 300px; width: 900px; text-align: center; direction: rtl; font-size: 92px; font-weight: 700;
-  line-height: 1.3; color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.7); opacity: 0; }
-.cap.lo { top: 1180px; }
-.scrim { position: absolute; left: -60px; top: 210px; width: 1200px; height: 300px; opacity: 0; transform-origin: 50% 0;
+.cap { position: absolute; left: 90px; top: 300px; width: 900px; text-align: center; direction: rtl; font-size: __CAP__px; font-weight: 700;
+  line-height: 1.3; color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.7); opacity: 0; text-wrap: balance; }
+.cap.lo { top: 1000px; left: 130px; width: __LOW__px; font-size: __LO__px; }
+.scrim { position: absolute; left: -60px; top: 210px; width: 1200px; height: __SCH__px; opacity: 0; transform-origin: 50% 0;
   background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6,6,9,.78) 0%, rgba(6,6,9,.58) 48%, rgba(6,6,9,0) 100%); }
-.scrim.lo { top: 1090px; }
+.scrim.lo { top: 910px; left: -100px; }
 .cap .w { display: inline-block; opacity: .28; }
-.cap .hl, .cap .rd { --p: 0; line-height: 1.16; padding: 0 20px 8px; border-radius: 16px;
+.cap .hl, .cap .rd { --p: 0; line-height: 1.16; padding: 0 22px 8px; border-radius: 17px;
   background: linear-gradient(var(--a), var(--a)) no-repeat 100% 50% / calc(var(--p) * 100%) 100%; }
 .cap .rd { background-image: linear-gradient(var(--al), var(--al)); }
 .cap.wh { font-size: 76px; font-weight: 600; color: var(--as); text-shadow: 0 0 26px rgba(var(--ar),.45), 0 8px 24px rgba(0,0,0,.6); }
@@ -244,7 +251,7 @@ class Reel:
         (sid, f), a = next((((sid, f), a) for (sid, f), a, b in zip(self.SHOTS, self.C[:-1], self.C[1:]) if a <= t < b),
                            (self.SHOTS[-1], self.C[-2]))
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0.0, t - a):.2f}", "-i", f"{self.HF}/assets/{f}", "-frames:v", "1",
-                              "-vf", f"crop=1080:460:0:{1090 if lo else 210},scale=270:115,format=gray", "-f", "rawvideo", "-"],
+                              "-vf", f"crop=1080:460:0:{910 if lo else 210},scale=270:115,format=gray", "-f", "rawvideo", "-"],
                              capture_output=True).stdout
         if len(raw) != 270 * 115:
             return 0.85
@@ -254,13 +261,13 @@ class Reel:
         busy = np.abs(np.diff(g, axis=1)).mean() + np.abs(np.diff(g, axis=0)).mean()
         return round(float(np.clip(0.35 + 1.1 * g.mean() + 4.0 * busy, 0.35, 1.0)), 2)
 
-    def _layout(self, a, b, marks, size=92, width=900):
+    def _layout(self, a, b, marks, size=CAP_PX, width=CAP_W):
         """Estimated (number of lines, widest line in px) of a caption, from the Bold face's own metrics."""
         from PIL import ImageFont
         f = ImageFont.truetype(f"{FONTS_DIR}/{FONTS['bold']}", size)
         sp, rows, cur = f.getlength(" "), [], 0.0
         for j in range(a, b + 1):
-            w = f.getlength(self.TOK[j].replace("...", "…"), direction="rtl", language="ar") + (40 if j in marks else 0)
+            w = f.getlength(self.TOK[j].replace("...", "…"), direction="rtl", language="ar") + (44 if j in marks else 0)
             if cur and cur + sp + w > width:
                 rows.append(cur); cur = w
             else:
@@ -278,12 +285,15 @@ class Reel:
         (measured on the footage) and its size (from the caption's line count and width); the scrim stays up
         between back-to-back captions and fades out when the zone is empty. "wh" captions carry their own plate."""
         zones, js = {"T": [], "L": []}, []
-        for s, e, a, b, st in self.CAPS:
+        for i, (s, e, a, b, st) in enumerate(self.CAPS):
             marks, flags = self._marks(st)
+            lo = "lo" in flags
+            n, wmax = self._layout(a, b, marks, *((LO_PX, LO_W) if lo else (76, CAP_W) if "wh" in flags else (CAP_PX, CAP_W)))
+            if n > 2:
+                print(f"WARN caption {i} (tokens {a}-{b}) takes {n} lines: split it, two lines at most")
             if "wh" in flags:
                 continue
-            n, wmax = self._layout(a, b, marks)
-            zones["L" if "lo" in flags else "T"].append((s, e, self._scrim(s, e, "lo" in flags), (n * 120 + 180) / 300, min(1.0, (wmax + 330) / 1200)))
+            zones["L" if lo else "T"].append((s, e, self._scrim(s, e, lo), (n * (LO_LH if lo else CAP_LH) + 180) / (CAP_LH + 180), min(1.0, (wmax + 330) / 1200)))
         for z, items in zones.items():
             for k, (s, e, sc, ky, kx) in enumerate(items):
                 js.append(f'tl.to("#sc{z}",{{opacity:{sc},scaleX:{kx:.3f},scaleY:{ky:.3f},duration:0.12,ease:"power2.out"}},{s:.3f});')
@@ -358,7 +368,7 @@ class Reel:
     def write(self, extra_timeline=None):
         T, C = self.T, self.C
         self.ensure_fonts()
-        css = (BASE_CSS.replace("__ALR__", self.alr).replace("__AR__", self.ar).replace("__AS__", self.AS)
+        css = (BASE_CSS.replace("__CAP__", str(CAP_PX)).replace("__SCH__", str(CAP_LH + 180)).replace("__LO__", str(LO_PX)).replace("__LOW__", str(LO_W)).replace("__ALR__", self.alr).replace("__AR__", self.ar).replace("__AS__", self.AS)
                .replace("__AL__", self.AL).replace("__A__", self.A) + "\n".join(self.css))
         vids = "\n".join(f'  <video id="{sid}" class="clip full" data-start="{a}" data-duration="{b - a:.3f}" data-track-index="0" '
                          f'src="assets/{f}" muted playsinline></video>' for (sid, f), a, b in zip(self.SHOTS, C[:-1], C[1:]))
