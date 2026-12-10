@@ -36,6 +36,11 @@ SKIP_WORDS = ("near me", "reddit", "diy", "how to", "recipe", "meaning", "anthro
 TYPED_SKIP = ("near me", "nearby", "reddit", " uk", " nz", "australia", "canada", "india", "ireland", "philippines",
               "south africa", "baby", "infant", "newborn", "co sleeping", "co-sleeping", "pregnan")
 RECALLS_URL = "https://www.cpsc.gov/Recalls"
+# The distortion we leave out has been reported by others too. Linked from the method page.
+REPORTED = ('<a href="https://dev.to/veridata/google-trends-us-data-was-distorted-for-15-weeks-in-2026-how-to-spot-it-and-'
+            'fix-your-numbers-4loh" rel="noopener">Other analysts have reported the same distortion</a> in Google\'s US '
+            'data for these weeks. A leading explanation is that searches issued by AI systems were counted alongside '
+            'searches typed by people. Google has not confirmed a cause.')
 
 
 def esc(s):
@@ -80,9 +85,9 @@ def times_text(ratio):
 def ratio_short(ratio):
     """Compact figure for labels and tables: 6x, 2.4x, +13%, -22%, level."""
     if ratio >= 3:
-        return "%d×" % round(ratio)
+        return "%dx" % round(ratio)
     if ratio >= 1.95:
-        return "%.1f×" % ratio
+        return "%.1fx" % ratio
     if ratio >= 1.08:
         return "+%d%%" % round((ratio - 1) * 100)
     if ratio <= 0.92:
@@ -114,7 +119,7 @@ def season_chip(row):
     h = row["metrics"]["heat"]
     if h < 1.5:
         return ""
-    return "%s its usual week" % ("%d×" % round(h) if h >= 3 else "%.1f×" % h)
+    return "%s its usual week" % ("%dx" % round(h) if h >= 3 else "%.1fx" % h)
 
 
 def vs_last_year(ratio, span):
@@ -254,7 +259,7 @@ def big_chart(series, edition, left_out=(), animate=False):
 
 
 # ---------- page shell -------------------------------------------------------------
-def page(title, description, path, body, edition, extra_head=""):
+def page(title, description, path, body, edition, extra_head="", og="assets/og.png"):
     canonical = ORIGIN + BASE + path
     return """<!doctype html>
 <html lang="en">
@@ -268,7 +273,9 @@ def page(title, description, path, body, edition, extra_head=""):
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{origin}{base}assets/og.png">
+<meta property="og:image" content="{origin}{base}{og}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{base}assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="{base}assets/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -296,7 +303,7 @@ def page(title, description, path, body, edition, extra_head=""):
 </body>
 </html>
 """.format(title=esc(title), desc=esc(description), canonical=canonical, origin=ORIGIN, base=BASE, site=SITE,
-           body=body, disclosure=DISCLOSURE, edition=edition.strftime("%B %-d, %Y"), extra=extra_head)
+           body=body, disclosure=DISCLOSURE, edition=edition.strftime("%B %-d, %Y"), extra=extra_head, og=og)
 
 
 # ---------- content pieces ---------------------------------------------------------
@@ -525,7 +532,9 @@ def pick_page(rank, row, content, edition, ranked, total=0):
                     bars=bars, score=("%.0f" % row["score"]), typed=typed_html, variants=var_html, check=check_html,
                     more=more)
     desc = "%s is number %d on the chart of what America is searching to buy. See the two-year search data and what to check before you buy." % (nm, rank)
-    return page("%s: why America is searching for it | %s" % (nm, SITE), desc, "p/%s/" % slug(row["term"]), body, edition)
+    own = "assets/og/%s.png" % slug(row["term"])
+    return page("%s: why America is searching for it | %s" % (nm, SITE), desc, "p/%s/" % slug(row["term"]), body, edition,
+                og=own if os.path.exists(os.path.join(HERE, own)) else "assets/og.png")
 
 
 def method_page(data, edition, measured, facts, used, pending, control=None):
@@ -539,15 +548,14 @@ def method_page(data, edition, measured, facts, used, pending, control=None):
     left = ""
     if facts:
         if not control:
-            verdict = ("We think the cause is automated traffic or a change in counting, not demand. All %d products come "
-                       "from trend reports, so we are also measuring everyday products that no report named. The result "
-                       "will be published here." % facts["n"])
+            verdict = REPORTED + (" All %d products here come from trend reports, so we are also measuring everyday "
+                                  "products that no report named. The result will be published here." % facts["n"])
         elif control["this"] >= 1.25:
             verdict = ("To test it, we measured %d everyday products that no trend report named, such as %s. %d of them "
                        "show the same jump. The typical one was searched %.1f times as much in those weeks, against %.1f "
-                       "times a year earlier. So the cause is not the trends. We think it is automated traffic or a "
-                       "change in counting, not demand."
-                       % (control["n"], esc(control["examples"]), control["up"], control["this"], control["before"]))
+                       "times a year earlier. So the cause is not the trends. "
+                       % (control["n"], esc(control["examples"]), control["up"], control["this"], control["before"])
+                       ) + REPORTED
         else:
             verdict = ("To test it, we measured %d everyday products that no trend report named, such as %s. They do not "
                        "show the jump: the typical one was searched %.1f times as much in those weeks. So the jump is tied "
@@ -634,9 +642,8 @@ def build(radar_path, out_root):
     out = os.path.join(out_root, BASE.strip("/"))
     if os.path.isdir(out):
         shutil.rmtree(out)
-    os.makedirs(os.path.join(out, "assets"))
-    for name in os.listdir(os.path.join(HERE, "assets")):
-        shutil.copy(os.path.join(HERE, "assets", name), os.path.join(out, "assets", name))
+    os.makedirs(out)
+    shutil.copytree(os.path.join(HERE, "assets"), os.path.join(out, "assets"))
     ranked = data["ranked"]
 
     def write(rel, text):

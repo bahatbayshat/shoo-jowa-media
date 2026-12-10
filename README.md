@@ -18,7 +18,9 @@ after checking each one against live US search data. It earns through Amazon Ass
 | `radar/cache/`, `radar/out/` | Cached answers and each edition's ranked output |
 | `site/build.py` | Builds the whole site from the newest `radar/out/radar-*.json` and `site/content.json` |
 | `site/content.json` | Hand-written notes per product: what it is, three checks before buying |
-| `site/assets/`, `site/og/` | Styles, the self-hosted font (SIL OFL), favicon, share image and its template |
+| `site/cards.py` | Draws the share images from the same radar file (needs headless Chrome and Pillow) |
+| `site/social.py`, `social/` | The posting queue for an edition: text, link and card per post. Publishing needs the owner's approval |
+| `site/assets/`, `site/og/` | Styles, the self-hosted font (SIL OFL), favicon, share images and the template of the default one |
 
 ## Build an edition
 
@@ -28,7 +30,9 @@ python3 fill.py --max-age-hours 100     # refresh every series older than about 
 python3 radar.py --rescore              # writes out/radar-YYYY-MM-DD.json and .md
 python3 audit.py                        # prints the left-out weeks test
 cd ../site
+python3 cards.py                        # share image per product page, plus 1080x1350 cards
 python3 build.py --out ../dist          # writes ../dist/shoo-jowa-media/
+python3 social.py                       # writes ../social/queue.json (posts are never sent from here)
 ```
 
 Publish by copying `dist/shoo-jowa-media/*` over the `gh-pages` branch, committing and pushing. Then send

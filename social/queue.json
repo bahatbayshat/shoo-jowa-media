@@ -1,0 +1,136 @@
+{
+ "edition": "2026-12-09",
+ "status": "not published: waiting for a connected account and approval",
+ "posts": [
+  {
+   "term": "",
+   "name": "The chart",
+   "rank": 0,
+   "kind": "overview",
+   "text": "What America is searching to buy, ranked by live search data. Near the top of this edition: Retro Boombox, Titanium Frying Pan, NeeDoh, Stand Mixer, Matching Pajamas. The full chart, with the numbers behind every entry: https://bahatbayshat.github.io/shoo-jowa-media/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/",
+   "image": "site/assets/og.png",
+   "day": 0
+  },
+  {
+   "term": "retro boombox",
+   "name": "Retro Boombox",
+   "rank": 1,
+   "kind": "rising",
+   "text": "Search data says retro boomboxes are having a moment in the US. The last four weeks ran at more than 5 times the level of the same weeks last year. See the chart: https://bahatbayshat.github.io/shoo-jowa-media/p/retro-boombox/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/retro-boombox/",
+   "image": "site/assets/cards/retro-boombox.png",
+   "day": 1
+  },
+  {
+   "term": "titanium frying pan",
+   "name": "Titanium Frying Pan",
+   "rank": 2,
+   "kind": "rising",
+   "text": "Titanium frying pans are among the fastest-rising product searches in America right now. Over the last four weeks, US searches ran at about 2.9 times the level of the same weeks last year. The chart and the numbers behind it: https://bahatbayshat.github.io/shoo-jowa-media/p/titanium-frying-pan/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/titanium-frying-pan/",
+   "image": "site/assets/cards/titanium-frying-pan.png",
+   "day": 2
+  },
+  {
+   "term": "needoh",
+   "name": "NeeDoh",
+   "rank": 4,
+   "kind": "rising",
+   "text": "Search data says NeeDoh toys are having a moment in the US. The last four weeks ran at more than 5 times the level of the same weeks last year. See the chart: https://bahatbayshat.github.io/shoo-jowa-media/p/needoh/ Safety note on the page: never heat or microwave one.",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/needoh/",
+   "image": "site/assets/cards/needoh.png",
+   "day": 3
+  },
+  {
+   "term": "stand mixer",
+   "name": "Stand Mixer",
+   "rank": 5,
+   "kind": "in season",
+   "text": "Stand mixers are in season. US searches are running at about 2.4 times their usual week, and they are up 20% on the same weeks last year. The chart, plus what to check before you buy: https://bahatbayshat.github.io/shoo-jowa-media/p/stand-mixer/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/stand-mixer/",
+   "image": "site/assets/cards/stand-mixer.png",
+   "day": 4
+  },
+  {
+   "term": "matching pajamas",
+   "name": "Matching Pajamas",
+   "rank": 6,
+   "kind": "in season",
+   "text": "It is the season for matching pajamas in the US. Searches are at more than 5 times their usual week and level with the same weeks last year. What the data shows, and what to check before buying: https://bahatbayshat.github.io/shoo-jowa-media/p/matching-pajamas/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/matching-pajamas/",
+   "image": "site/assets/cards/matching-pajamas.png",
+   "day": 5
+  },
+  {
+   "term": "espresso machine",
+   "name": "Espresso Machine",
+   "rank": 7,
+   "kind": "in season",
+   "text": "Espresso machines are in season. US searches are running at about 1.7 times their usual week, and they are up 9% on the same weeks last year. The chart, plus what to check before you buy: https://bahatbayshat.github.io/shoo-jowa-media/p/espresso-machine/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/espresso-machine/",
+   "image": "site/assets/cards/espresso-machine.png",
+   "day": 6
+  },
+  {
+   "term": "robot vacuum",
+   "name": "Robot Vacuum",
+   "rank": 8,
+   "kind": "in season",
+   "text": "It is the season for robot vacuums in the US. Searches are at about 1.8 times their usual week and level with the same weeks last year. What the data shows, and what to check before buying: https://bahatbayshat.github.io/shoo-jowa-media/p/robot-vacuum/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/robot-vacuum/",
+   "image": "site/assets/cards/robot-vacuum.png",
+   "day": 7
+  },
+  {
+   "term": "wooden train set",
+   "name": "Wooden Train Set",
+   "rank": 9,
+   "kind": "in season",
+   "text": "Wooden train sets are in season. US searches are running at about 2.9 times their usual week, and they are up 13% on the same weeks last year. The chart, plus what to check before you buy: https://bahatbayshat.github.io/shoo-jowa-media/p/wooden-train-set/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/wooden-train-set/",
+   "image": "site/assets/cards/wooden-train-set.png",
+   "day": 8
+  },
+  {
+   "term": "perfume gift set",
+   "name": "Perfume Gift Set",
+   "rank": 10,
+   "kind": "in season",
+   "text": "It is the season for perfume gift sets in the US. Searches are at about 2.7 times their usual week and level with the same weeks last year. What the data shows, and what to check before buying: https://bahatbayshat.github.io/shoo-jowa-media/p/perfume-gift-set/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/perfume-gift-set/",
+   "image": "site/assets/cards/perfume-gift-set.png",
+   "day": 9
+  },
+  {
+   "term": "record player",
+   "name": "Record Player",
+   "rank": 11,
+   "kind": "in season",
+   "text": "Record players are in season. US searches are running at about 1.6 times their usual week, and they are level with the same weeks last year. The chart, plus what to check before you buy: https://bahatbayshat.github.io/shoo-jowa-media/p/record-player/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/record-player/",
+   "image": "site/assets/cards/record-player.png",
+   "day": 10
+  },
+  {
+   "term": "hair multi styler",
+   "name": "Hair Multi-Styler",
+   "rank": 12,
+   "kind": "in season",
+   "text": "It is the season for hair multi-stylers in the US. Searches are at about 1.9 times their usual week and down 22% on the same weeks last year. What the data shows, and what to check before buying: https://bahatbayshat.github.io/shoo-jowa-media/p/hair-multi-styler/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/hair-multi-styler/",
+   "image": "site/assets/cards/hair-multi-styler.png",
+   "day": 11
+  },
+  {
+   "term": "silver hoop earrings",
+   "name": "Silver Hoop Earrings",
+   "rank": 18,
+   "kind": "in season",
+   "text": "Silver hoop earrings are in season. US searches are running at about 1.5 times their usual week, and they are level with the same weeks last year. The chart, plus what to check before you buy: https://bahatbayshat.github.io/shoo-jowa-media/p/silver-hoop-earrings/",
+   "link": "https://bahatbayshat.github.io/shoo-jowa-media/p/silver-hoop-earrings/",
+   "image": "site/assets/cards/silver-hoop-earrings.png",
+   "day": 12
+  }
+ ]
+}
