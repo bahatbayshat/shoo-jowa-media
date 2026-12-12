@@ -26,5 +26,9 @@
  {
   "reel": "R13",
   "palette": "tangerine"
+ },
+ {
+  "reel": "R14",
+  "palette": "ion-cyan"
  }
 ]

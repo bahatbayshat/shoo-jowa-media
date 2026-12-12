@@ -1143,6 +1143,99 @@ def status_dot(m, id, x, y, t, color="#34c759", r=22):
     m.use("status_dot")
 
 
+# ------------------------------------------------------------------ moves (first used in R14, format E "numbers")
+def _steps(id, t0, t1, texts):
+    """innerText sets that step through texts evenly between t0 and t1 (a counter that seeks cleanly)."""
+    n = len(texts)
+    return [f'tl.set("#{id}",{{innerText:"{x}"}},{t0 + (t1 - t0) * k / max(1, n - 1):.3f});' for k, x in enumerate(texts)]
+
+
+def number_roll(m, id, x, y, t0, t_groups, lead="35", groups=4, label="عملية في الثانية", size=300):
+    """A huge number that counts up to `lead`, then its zero groups drop in one by one (left to right, as digits
+    read) on the times in t_groups: the size of the number is shown, not only said."""
+    roll = [str(round(int(lead) * k / 12)) for k in range(13)]
+    zs = "".join(f'<span id="{id}Z{k}" style="display:inline-block;opacity:0;margin:0 10px">000</span>' for k in range(groups))
+    js = [f'tl.fromTo("#{id}",{{opacity:0,scale:0.7}},{{opacity:1,scale:1,duration:0.25,ease:"back.out(2)"}},{t0:.3f});']
+    js += _steps(f"{id}N", t0, t0 + 0.55, roll)
+    for k in range(groups):
+        t = t_groups[k]
+        js.append(f'tl.fromTo("#{id}Z{k}",{{opacity:0,y:-60}},{{opacity:1,y:0,duration:0.18,ease:"back.out(3)"}},{t:.3f});')
+        m.sfx(t, tock(), 0.5)
+    js.append(f'tl.fromTo("#{id}L",{{opacity:0,y:20}},{{opacity:1,y:0,duration:0.25}},{t_groups[-1] + 0.15:.3f});')
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - 480}px;top:{y}px;width:960px;opacity:0;text-align:center;color:var(--ink);'
+          f'text-shadow:0 6px 30px rgba(0,0,0,.75)">'
+          f'<div id="{id}N" style="font-size:{size}px;font-weight:700;line-height:1;direction:ltr;color:var(--a)">0</div>'
+          f'<div style="font-size:92px;font-weight:700;line-height:1.1;direction:ltr;white-space:nowrap">{zs}</div>'
+          f'<div id="{id}L" style="font-size:56px;font-weight:600;margin-top:18px;opacity:0;direction:rtl">{label}</div></div>', js)
+    m.sfx(t0, tone(220, 0.5, 6, f2=660), 0.08)
+    m.use("number_roll")
+
+
+def crowd_count(m, id, x, y, t0, t1, to=8.3, unit="مليار إنسان", n=24):
+    """A counter on a plate that runs 0.0 -> `to` while dots for people fill a strip under it."""
+    vals = [f"{to * k / 20:.1f}" for k in range(21)]
+    dots = "".join(f'<i id="{id}D{k}" style="display:inline-block;width:22px;height:22px;margin:4px;border-radius:50%;background:var(--a);opacity:0"></i>' for k in range(n))
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power2.out"}},{t0:.3f});']
+    js += _steps(f"{id}N", t0, t0 + 1.0, vals)
+    js += [f'tl.to("#{id}D{k}",{{opacity:1,duration:0.08}},{t0 + 1.0 * k / n:.3f});' for k in range(n)]
+    js.append(f'tl.to("#{id}",{{opacity:0,duration:0.15}},{t1:.3f});')
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - 330}px;top:{y}px;width:660px;opacity:0;text-align:center;border-radius:34px;padding:26px 0 20px;'
+          f'background:rgba(10,10,12,.78);box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--ink)">'
+          f'<span id="{id}N" style="font-size:150px;font-weight:700;line-height:1;direction:ltr;display:inline-block;color:var(--a)">0.0</span>'
+          f'<div style="font-size:58px;font-weight:700;line-height:1.3">{unit}</div><div style="direction:ltr;margin-top:8px">{dots}</div></div>', js)
+    m.sfx(t0, noise(0.9, 400, 3000, 0.3, 0.4), 0.05)
+    m.use("crowd_count")
+
+
+def _hms(sec):
+    sec = int(round(sec)); return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+
+
+def race_clock(m, id, x, y, t_a, t_b, t_c, t_d, total=4217, note_a="1.4٪", label="وقت البشرية كلها"):
+    """A stopwatch for the whole of humanity with a progress bar: it runs to 00:01:00 between t_a and t_b and stops at
+    1.4% (a minute is nothing); between t_c and t_d it runs on to the full time and the bar fills."""
+    a = [_hms(60 * k / 15) for k in range(16)]
+    b = [_hms(60 + (total - 60) * (k / 30) ** 1.6) for k in range(31)]
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.25,ease:"power2.out"}},{t_a - 0.25:.3f});']
+    js += _steps(f"{id}T", t_a, t_b, a) + _steps(f"{id}T", t_c, t_d, b)
+    js += [f'tl.fromTo("#{id}F",{{scaleX:0}},{{scaleX:{60 / total:.4f},duration:{t_b - t_a:.3f},ease:"none",immediateRender:false}},{t_a:.3f});',
+           f'tl.fromTo("#{id}P",{{opacity:0}},{{opacity:1,duration:0.2}},{t_b:.3f});',
+           f'tl.to("#{id}P",{{opacity:0,duration:0.15}},{t_c - 0.1:.3f});',
+           f'tl.fromTo("#{id}F",{{scaleX:{60 / total:.4f}}},{{scaleX:1,duration:{t_d - t_c:.3f},ease:"power1.in",immediateRender:false}},{t_c:.3f});',
+           f'tl.to("#{id}T",{{color:"{m.A}",duration:0.2}},{t_d:.3f});']
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - 400}px;top:{y}px;width:800px;opacity:0;border-radius:34px;padding:24px 36px 30px;box-sizing:border-box;'
+          f'background:rgba(10,10,12,.8);box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--ink);text-align:center">'
+          f'<div style="font-size:50px;font-weight:600;line-height:1.3">{label}</div>'
+          f'<div id="{id}T" style="font-size:132px;font-weight:700;line-height:1.1;direction:ltr;font-variant-numeric:tabular-nums">00:00:00</div>'
+          f'<div style="position:relative;height:26px;border-radius:13px;background:rgba(242,242,238,.2);margin-top:14px;direction:ltr">'
+          f'<div id="{id}F" style="position:absolute;left:0;top:0;width:100%;height:100%;border-radius:13px;background:var(--a);transform-origin:0 50%;transform:scaleX(0)"></div>'
+          f'<div id="{id}P" style="position:absolute;left:14px;top:34px;font-size:46px;font-weight:700;color:var(--a);opacity:0">{note_a}</div></div></div>', js)
+    m.sfx(t_a, tone(1200, 0.05, 40), 0.04); m.sfx(t_c, tone(1200, 0.05, 40), 0.04)
+    m.sfx(t_d, tone(523, 0.6, 5, f2=1046), 0.08)
+    m.use("race_clock")
+
+
+def compare_bars(m, id, x, y, rows, times, w=820):
+    """The last rung: one bar per row, labelled, drawn to scale (row = (label, value text, fraction of full width));
+    a tiny fraction still shows as a dot that pulses, so the gap is seen."""
+    html = ""; js = [f'tl.set("#{id}",{{opacity:1}},{times[0] - 0.01:.3f});']
+    for k, (lab, val, frac) in enumerate(rows):
+        bw = max(18, w * frac)
+        html += (f'<div id="{id}R{k}" style="position:relative;height:150px;opacity:0">'
+                 f'<div style="font-size:52px;font-weight:700;line-height:64px;color:var(--ink);direction:rtl;text-align:right">{lab} '
+                 f'<span style="direction:ltr;display:inline-block;color:var(--a)">{val}</span></div>'
+                 f'<div style="position:absolute;right:0;top:78px;width:{w}px;height:40px;border-radius:20px;background:rgba(242,242,238,.15)">'
+                 f'<div id="{id}B{k}" style="position:absolute;right:0;top:0;width:{bw:.1f}px;height:40px;border-radius:20px;background:var(--a);transform-origin:100% 50%"></div></div></div>')
+        js += [f'tl.fromTo("#{id}R{k}",{{opacity:0,y:24}},{{opacity:1,y:0,duration:0.22}},{times[k]:.3f});',
+               f'tl.fromTo("#{id}B{k}",{{scaleX:0}},{{scaleX:1,duration:{0.9 if frac > 0.1 else 0.15},ease:"power2.out"}},{times[k] + 0.1:.3f});']
+        if frac <= 0.1:
+            js.append(f'tl.fromTo("#{id}B{k}",{{scale:1}},{{scale:1.6,duration:0.3,yoyo:true,repeat:3,ease:"sine.inOut",immediateRender:false}},{times[k] + 0.3:.3f});')
+        m.sfx(times[k] + 0.1, tone(660 + 220 * k, 0.25, 12), 0.06)
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - w // 2}px;top:{y}px;width:{w}px;opacity:0;padding:24px 0;'
+          f'filter:drop-shadow(0 8px 24px rgba(0,0,0,.7))">{html}</div>', js)
+    m.use("compare_bars")
+
+
 # ------------------------------------------------------------------ cover
 def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
     """Cover image 1080x1920: one darkened frame of a clip plus the topic question, nothing else.

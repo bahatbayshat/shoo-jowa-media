@@ -8,3 +8,4 @@ haptics-taptic-engine	2026-12-09	R10	2026-12-09T11:26:57Z	https://www.instagram.
 phone-charging-slows-after-80	2026-12-09	R11	2026-12-12T07:10:46Z	https://www.instagram.com/reel/Dg1vEv5Ra7e/
 wet-phone-rice-myth	2026-12-09	R12	2026-12-11T19:38:30Z	https://www.instagram.com/reel/Dg0f19JhS3D/
 phone-hole-by-camera-microphone	2026-12-12	R13	2026-12-12T11:43:50Z	https://www.instagram.com/reel/Dg2OUaAqnRJ/
+neural-engine-35-trillion-ops	2026-12-12	R14	scheduled 2026-12-12T17:07:00Z	Instagram publish at 20:07 Amman
