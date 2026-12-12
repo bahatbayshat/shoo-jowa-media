@@ -1019,6 +1019,130 @@ def ban_ring(m, id, x, y, r, t):
     m.use("ban_ring")
 
 
+# ------------------------------------------------------------------ moves (first used in R13, format F "guess")
+def spot_ring(m, id, x, y, r, t0, t1, alert=False):
+    """A thin ring that draws itself around a small detail and keeps sending out a halo until t1: 'look here'."""
+    col = "var(--al)" if alert else "var(--a)"; s = 2 * r + 30; n = max(1, int((t1 - t0 - 0.3) / 0.9))
+    m.add(f'<svg id="{id}" class="g" style="left:{x - s}px;top:{y - s}px;width:{2 * s}px;height:{2 * s}px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))" viewBox="{-s} {-s} {2 * s} {2 * s}" data-layout-allow-overflow>'
+          f'<circle id="{id}C" r="{r}" fill="none" stroke="{col}" stroke-width="9" transform="rotate(-90)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>'
+          f'<circle id="{id}H" r="{r}" fill="none" stroke="{col}" stroke-width="5" opacity="0"/></svg>',
+          [f'tl.set("#{id}",{{opacity:1}},{t0:.3f});',
+           f'tl.to("#{id}C",{{strokeDashoffset:0,duration:0.28,ease:"power2.out"}},{t0:.3f});',
+           f'tl.fromTo("#{id}H",{{opacity:0.9,scale:1,svgOrigin:"0 0"}},{{opacity:0,scale:1.9,duration:0.8,ease:"power1.out",repeat:{n - 1},repeatDelay:0.1,immediateRender:false}},{t0 + 0.3:.3f});',
+           f'tl.to("#{id}",{{opacity:0,duration:0.15}},{t1:.3f});'])
+    m.sfx(t0 + 0.05, tone(1320, 0.12, 22), 0.05)
+    m.use("spot_ring")
+
+
+_ICONS = {"reset": '<path d="M78 50a28 28 0 1 1-9-20.6"/><path d="M70 12v19H51"/>',
+          "vent": '<path d="M18 32q16-12 32 0t32 0"/><path d="M18 52q16-12 32 0t32 0"/><path d="M18 72q16-12 32 0t32 0"/>',
+          "mic": '<rect x="38" y="10" width="24" height="46" rx="12"/><path d="M26 42v4a24 24 0 0 0 48 0v-4"/><path d="M50 70v18M36 88h28"/>'}
+
+
+def option_tiles(m, id, x, y, opts, times, t_pick, pick, w=250, h=236, gap=20):
+    """A guess with a countdown: icon tiles appear one by one from the right (Arabic reading order), each carrying a
+    countdown digit while a bar drains under them; at t_pick the right tile fills with the accent and the others sink
+    back. opts = [(icon, label)], icon in reset / vent / mic; times = when each tile appears; pick = the right index."""
+    n = len(opts); W = n * w + (n - 1) * gap; ids = [f"{id}T{k}" for k in range(n)]
+    tiles = ""; js = [f'tl.set("#{id}",{{opacity:1}},{times[0] - 0.01:.3f});']
+    for k, (icon, label) in enumerate(opts):
+        lx = W - (k + 1) * w - k * gap
+        tiles += (f'<div id="{id}T{k}" style="position:absolute;left:{lx}px;top:0;width:{w}px;height:{h}px;opacity:0;border-radius:30px;background:rgba(10,10,12,.76);'
+                  f'border:4px solid rgba(242,242,238,.5);color:var(--ink);box-shadow:0 12px 30px rgba(0,0,0,.5);box-sizing:border-box">'
+                  f'<svg viewBox="0 0 100 100" style="position:absolute;left:{(w - 118) // 2 - 4}px;top:22px;width:118px;height:118px;overflow:visible" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">{_ICONS[icon]}</svg>'
+                  f'<div style="position:absolute;left:-4px;top:{h - 84}px;width:{w}px;font-size:44px;font-weight:700;line-height:56px;text-align:center;direction:rtl;white-space:nowrap">{label}</div>'
+                  f'<div id="{id}D{k}" style="position:absolute;left:-18px;top:-24px;width:62px;height:62px;border-radius:50%;background:var(--a);color:#0a0a0c;font-size:40px;font-weight:700;line-height:62px;text-align:center;direction:ltr">{n - k}</div></div>')
+        js.append(f'tl.fromTo("#{id}T{k}",{{opacity:0,y:40,scale:0.85}},{{opacity:1,y:0,scale:1,duration:0.26,ease:"back.out(2)"}},{times[k]:.3f});')
+        m.sfx(times[k], tock(), 0.55); m.sfx(times[k] + 0.02, tone(700 + 90 * k, 0.08, 30), 0.04)
+    others = ",".join(f'"#{i}"' for j, i in enumerate(ids) if j != pick)
+    js += [f'tl.fromTo("#{id}B",{{opacity:0}},{{opacity:1,duration:0.2}},{times[0]:.3f});',
+           f'tl.fromTo("#{id}BF",{{scaleX:1}},{{scaleX:0,duration:{t_pick - times[0] - 0.05:.3f},ease:"none",immediateRender:false}},{times[0]:.3f});',
+           f'tl.to([{",".join(f"""\"#{id}D{k}\"""" for k in range(n))}],{{opacity:0,duration:0.12}},{t_pick - 0.02:.3f});',
+           f'tl.to("#{id}B",{{opacity:0,duration:0.15}},{t_pick:.3f});',
+           f'tl.to("#{ids[pick]}",{{backgroundColor:"{m.A}",borderColor:"{m.A}",color:"#0a0a0c",scale:1.1,duration:0.22,ease:"back.out(3)"}},{t_pick:.3f});',
+           f'tl.to([{others}],{{opacity:0.3,scale:0.9,duration:0.25}},{t_pick:.3f});']
+    m.add(f'<div id="{id}" style="position:absolute;left:{x}px;top:{y}px;width:{W}px;height:{h + 40}px;opacity:0">{tiles}'
+          f'<div id="{id}B" style="position:absolute;left:0;top:{h + 22}px;width:{W}px;height:10px;border-radius:5px;background:rgba(242,242,238,.28);opacity:0">'
+          f'<div id="{id}BF" style="width:100%;height:100%;border-radius:5px;background:var(--a);transform-origin:100% 50%"></div></div></div>', js)
+    m.sfx(t_pick, click(), 0.6); m.sfx(t_pick + 0.03, tone(880, 0.4, 8, f2=1320), 0.08)
+    m.use("option_tiles")
+
+
+def sound_arcs(m, id, x, y, t0, t1, n=3, r0=440, r1=215, period=1.1):
+    """Arcs of sound that close in on a point from the left, the right and above, again and again: something there
+    is listening."""
+    R = r0 + 24; c40, s40 = r0 * math.cos(math.radians(40)), r0 * math.sin(math.radians(40))
+    shapes = [f'M{c40:.1f} {-s40:.1f}A{r0} {r0} 0 0 1 {c40:.1f} {s40:.1f}', f'M{-c40:.1f} {-s40:.1f}A{r0} {r0} 0 0 0 {-c40:.1f} {s40:.1f}',
+              f'M{-s40:.1f} {-c40:.1f}A{r0} {r0} 0 0 1 {s40:.1f} {-c40:.1f}']
+    reps = max(1, int((t1 - t0) / period)); paths = ""; js = [f'tl.set("#{id}",{{opacity:1}},{t0:.3f});']
+    for k in range(n):
+        paths += "".join(f'<path class="{id}A{k}" d="{d}" fill="none" stroke="var(--a)" stroke-width="10" stroke-linecap="round" opacity="0"/>' for d in shapes)
+        js.append(f'tl.fromTo(".{id}A{k}",{{scale:1,opacity:0,svgOrigin:"0 0"}},{{scale:{r1 / r0:.3f},opacity:1,duration:{period * 0.72:.3f},ease:"power1.in",'
+                  f'repeat:{reps - 1},repeatDelay:{period * 0.28:.3f},immediateRender:false}},{t0 + k * period / n:.3f});')
+    js.append(f'tl.to("#{id}",{{opacity:0,duration:0.15}},{t1:.3f});')
+    m.add(f'<svg id="{id}" class="g" style="left:{x - R}px;top:{y - R}px;width:{2 * R}px;height:{2 * R}px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))" viewBox="{-R} {-R} {2 * R} {2 * R}" data-layout-allow-overflow>{paths}</svg>', js)
+    m.use("sound_arcs")
+
+
+def edge_diagram(m, id, x, y, t_in, t_pin, t_labels, t_hurt, t_big, t_notch, t_ok, labels=("ميكروفون", "الشريحة")):
+    """A drawn phone edge on a panel, with two holes side by side: the small microphone hole and the larger SIM hole
+    in its tray. t_pin: a pin dives at the microphone hole and is refused (alert flash, the panel shakes);
+    t_labels: both holes are named; t_hurt: the microphone hole pulses in the alert colour; t_big: the SIM hole
+    swells; t_notch: the recess around it is drawn; t_ok: the pin goes into the right hole and the tray pops out."""
+    ink = "var(--ink)"; mx, sx, cy = 540, 424, 215
+    svg = (f'<svg viewBox="0 0 810 310" style="position:absolute;left:0;top:0;width:810px;height:310px;overflow:visible" data-layout-allow-overflow>'
+           f'<rect x="36" y="176" width="738" height="78" rx="39" fill="#262a31" stroke="{ink}" stroke-width="4"/>'
+           f'<g id="{id}TR"><rect x="150" y="188" width="310" height="54" rx="12" fill="#3a404a" stroke="{ink}" stroke-width="3"/>'
+           f'<circle id="{id}S" cx="{sx}" cy="{cy}" r="14" fill="#0a0a0c" stroke="{ink}" stroke-width="3"/>'
+           f'<circle id="{id}N" cx="{sx}" cy="{cy}" r="25" fill="none" stroke="var(--a)" stroke-width="6" transform="rotate(-90 {sx} {cy})" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g>'
+           f'<circle id="{id}M" cx="{mx}" cy="{cy}" r="9" fill="#0a0a0c" stroke="{ink}" stroke-width="3"/>'
+           f'<circle id="{id}MB" cx="{mx}" cy="{cy}" r="12" fill="none" stroke="var(--al)" stroke-width="6" opacity="0"/>'
+           f'<g id="{id}LM" opacity="0"><text x="650" y="118" font-size="48" font-weight="700" fill="var(--al)" text-anchor="middle" direction="rtl">{labels[0]}</text>'
+           f'<path d="M620 136L550 200" stroke="var(--al)" stroke-width="5" stroke-linecap="round" fill="none"/></g>'
+           f'<g id="{id}LS" opacity="0"><text x="290" y="118" font-size="48" font-weight="700" fill="var(--a)" text-anchor="middle" direction="rtl">{labels[1]}</text>'
+           f'<path d="M322 136L410 198" stroke="var(--a)" stroke-width="5" stroke-linecap="round" fill="none"/></g>'
+           f'<g id="{id}P" opacity="0"><line x1="0" y1="-96" x2="0" y2="-8" stroke="{ink}" stroke-width="7" stroke-linecap="round"/>'
+           f'<circle cx="0" cy="-120" r="22" fill="none" stroke="{ink}" stroke-width="7"/></g></svg>')
+    th = t_pin + 0.13
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:40}},{{opacity:1,y:0,duration:0.3,ease:"power2.out"}},{t_in:.3f});',
+          f'tl.set("#{id}P",{{x:{mx},y:150}},{t_in:.3f});',
+          f'tl.to("#{id}P",{{opacity:1,duration:0.15}},{t_pin - 0.32:.3f});',
+          f'tl.to("#{id}P",{{y:212,duration:0.13,ease:"power2.in"}},{t_pin:.3f});',
+          f'tl.to("#{id}P",{{y:162,duration:0.22,ease:"power2.out"}},{th:.3f});',
+          f'tl.fromTo("#{id}",{{x:0}},{{x:9,duration:0.045,yoyo:true,repeat:5,ease:"sine.inOut",immediateRender:false}},{th:.3f});',
+          f'tl.set("#{id}M",{{fill:"{m.AL}"}},{th:.3f});', f'tl.set("#{id}M",{{fill:"#0a0a0c"}},{th + 0.6:.3f});',
+          f'tl.fromTo("#{id}MB",{{opacity:1,scale:1,svgOrigin:"{mx} {cy}"}},{{opacity:0,scale:5,duration:0.5,ease:"power1.out",immediateRender:false}},{th:.3f});',
+          f'tl.to("#{id}P",{{opacity:0,duration:0.2}},{t_pin + 0.9:.3f});',
+          f'tl.to("#{id}LM",{{opacity:1,duration:0.22}},{t_labels:.3f});', f'tl.to("#{id}LS",{{opacity:1,duration:0.22}},{t_labels + 0.35:.3f});',
+          f'tl.set("#{id}M",{{fill:"{m.AL}"}},{t_hurt:.3f});',
+          f'tl.fromTo("#{id}MB",{{opacity:1,scale:1,svgOrigin:"{mx} {cy}"}},{{opacity:0,scale:6,duration:0.55,ease:"power1.out",repeat:1,immediateRender:false}},{t_hurt:.3f});',
+          f'tl.fromTo("#{id}S",{{scale:1,svgOrigin:"{sx} {cy}"}},{{scale:1.6,duration:0.2,yoyo:true,repeat:1,ease:"sine.inOut",immediateRender:false}},{t_big:.3f});',
+          f'tl.to("#{id}N",{{strokeDashoffset:0,duration:0.35,ease:"power2.out"}},{t_notch:.3f});',
+          f'tl.set("#{id}P",{{x:{sx},y:150}},{t_ok - 0.5:.3f});',
+          f'tl.to("#{id}P",{{opacity:1,duration:0.15}},{t_ok - 0.45:.3f});',
+          f'tl.to("#{id}P",{{y:214,duration:0.14,ease:"power2.in"}},{t_ok:.3f});',
+          f'tl.to("#{id}TR",{{y:-30,duration:0.3,ease:"back.out(2.5)"}},{t_ok + 0.14:.3f});',
+          f'tl.to("#{id}P",{{y:184,duration:0.3,ease:"back.out(2.5)"}},{t_ok + 0.141:.3f});']
+    m.add(f'<div id="{id}" style="position:absolute;left:{x}px;top:{y}px;width:810px;height:310px;opacity:0;border-radius:34px;background:rgba(10,10,12,.8);'
+          f'border:3px solid rgba(242,242,238,.22);box-shadow:0 14px 40px rgba(0,0,0,.55);box-sizing:border-box">{svg}</div>', js)
+    m.sfx(th, tone(170, 0.35, 7, f2=120), 0.14); m.sfx(th, noise(0.2, 300, 2500, 0.01, 0.12), 0.08); m.sfx(th, thud(), 0.5)
+    m.sfx(t_hurt, tone(200, 0.3, 9, f2=150), 0.07)
+    m.sfx(t_notch, tone(1100, 0.1, 25), 0.04)
+    m.sfx(t_ok + 0.14, click(), 0.7); m.sfx(t_ok + 0.17, tone(880, 0.45, 7, f2=1320), 0.08)
+    m.use("edge_diagram")
+
+
+def status_dot(m, id, x, y, t, color="#34c759", r=22):
+    """A small status light that switches on and keeps sending out a halo: an indicator worth asking about."""
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - r}px;top:{y - r}px;width:{2 * r}px;height:{2 * r}px;opacity:0">'
+          f'<div id="{id}H" style="position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;border:5px solid {color};box-sizing:border-box;opacity:0"></div>'
+          f'<div style="position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;background:{color};box-shadow:0 0 26px {color},0 0 4px rgba(0,0,0,.6)"></div></div>',
+          [f'tl.fromTo("#{id}",{{opacity:0,scale:0.2}},{{opacity:1,scale:1,duration:0.22,ease:"back.out(3)"}},{t:.3f});',
+           f'tl.fromTo("#{id}H",{{opacity:0.9,scale:1}},{{opacity:0,scale:4.2,duration:0.7,ease:"power1.out",repeat:2,repeatDelay:0.05,immediateRender:false}},{t + 0.2:.3f});'])
+    m.sfx(t, tone(1568, 0.35, 9, f2=2093), 0.07)
+    m.use("status_dot")
+
+
 # ------------------------------------------------------------------ cover
 def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
     """Cover image 1080x1920: one darkened frame of a clip plus the topic question, nothing else.

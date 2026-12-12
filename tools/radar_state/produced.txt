@@ -5,5 +5,6 @@ memory-chip-shortage-ai	2026-12-07	R07	2026-12-07T17:34:38Z	https://www.instagra
 whatsapp-scam-alert	2026-12-07	R08	2026-12-08T07:38:46Z	https://www.instagram.com/reel/DgrfFf1ON3i/
 face-id-in-the-dark	2026-12-09	R09	2026-12-09T06:09:55Z	https://www.instagram.com/reel/Dgt5s6aiCUT/
 haptics-taptic-engine	2026-12-09	R10	2026-12-09T11:26:57Z	https://www.instagram.com/reel/Dgud9uMBzyx/
-phone-charging-slows-after-80	2026-12-09	R11	scheduled 2026-12-12T06:07:00Z	Instagram publish at 09:07 Amman on 12 Dec
+phone-charging-slows-after-80	2026-12-09	R11	2026-12-12T07:10:46Z	https://www.instagram.com/reel/Dg1vEv5Ra7e/
 wet-phone-rice-myth	2026-12-09	R12	2026-12-11T19:38:30Z	https://www.instagram.com/reel/Dg0f19JhS3D/
+phone-hole-by-camera-microphone	2026-12-12	R13	2026-12-12T11:43:50Z	https://www.instagram.com/reel/Dg2OUaAqnRJ/
