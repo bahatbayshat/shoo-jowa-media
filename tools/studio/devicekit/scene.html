@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head><body>
+<script type="module">
+// devicekit v1 (13 Dec 2026): a generic, logo-free phone rendered headless for review hero shots.
+// Params (URL ?cfg=<json>): move = orbit | spin_stop | light_sweep | exploded | xray | dolly;
+// dur seconds; body colour hex; accent hex (screen glow); screen = "glow" | "dark"; bg hex.
+// Robot-smooth camera (eased), no idle wobble, one hero move per shot (motion-doctrine).
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+const cfg = Object.assign({move:'orbit', dur:4, body:'#8d939c', accent:'#19e3ff', screen:'glow', bg:'#050507'},
+  JSON.parse(new URLSearchParams(location.search).get('cfg') || '{}'));
+const W=1080, H=1920;
+const R = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+R.setPixelRatio(1); R.setSize(W,H); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.bg);
+const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(28, W/H, 0.05, 50);
+RectAreaLightUniformsLib.init();
+const strip = new THREE.RectAreaLight(0xffffff, 10, 0.12, 3.2); scene.add(strip);
+const rim = new THREE.RectAreaLight(new THREE.Color(cfg.accent), 4, 0.2, 3); rim.position.set(1.6, 0.4, -1.4); rim.lookAt(0,0,0); scene.add(rim);
+
+// ---- the phone: layers so it can explode and x-ray
+const ph = new THREE.Group(); scene.add(ph);
+const metal = new THREE.MeshPhysicalMaterial({color:cfg.body, metalness:1, roughness:0.3, clearcoat:1, clearcoatRoughness:0.12});
+const glassBack = new THREE.MeshPhysicalMaterial({color:new THREE.Color(cfg.body).multiplyScalar(0.55), metalness:0.3, roughness:0.22, clearcoat:1, transparent:true, opacity:1});
+const frame = new THREE.Mesh(new RoundedBoxGeometry(0.76,1.62,0.06,8,0.11), metal); ph.add(frame);
+const back = new THREE.Mesh(new RoundedBoxGeometry(0.74,1.6,0.012,6,0.1), glassBack); back.position.z=-0.032; ph.add(back);
+const cvs = document.createElement('canvas'); cvs.width=720; cvs.height=1540; const c=cvs.getContext('2d');
+if (cfg.screen === 'glow') { const g=c.createRadialGradient(360,520,40,360,770,980); g.addColorStop(0,cfg.accent); g.addColorStop(0.55,'#0b1830'); g.addColorStop(1,'#020308'); c.fillStyle=g; } else { c.fillStyle='#030406'; }
+c.fillRect(0,0,720,1540);
+const scrTex = new THREE.CanvasTexture(cvs); scrTex.colorSpace = THREE.SRGBColorSpace;      // researcher's fix: sRGB + no tone mapping
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.71,1.56), new THREE.MeshBasicMaterial({map:scrTex, toneMapped:false}));
+screen.position.z=0.0305; ph.add(screen);
+const isl = new THREE.Mesh(new RoundedBoxGeometry(0.16,0.045,0.004,4,0.02), new THREE.MeshBasicMaterial({color:0x000000})); isl.position.set(0,0.72,0.032); ph.add(isl);
+const bump = new THREE.Mesh(new RoundedBoxGeometry(0.33,0.33,0.022,6,0.07), new THREE.MeshPhysicalMaterial({color:0x1d2126, metalness:0.4, roughness:0.18, clearcoat:1})); bump.position.set(-0.17,0.56,-0.045); ph.add(bump);
+const lensM = new THREE.MeshPhysicalMaterial({color:0x040406, metalness:0.7, roughness:0.06, clearcoat:1});
+const ringM = new THREE.MeshPhysicalMaterial({color:cfg.body, metalness:1, roughness:0.2});
+for (const [x,y] of [[-0.075,0.075],[0.075,0.075],[-0.075,-0.075]]) {
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.026,48), ringM); ring.rotation.x=Math.PI/2; ring.position.set(-0.17+x,0.56+y,-0.062); ph.add(ring);
+  const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.028,48), lensM); l.rotation.x=Math.PI/2; l.position.set(-0.17+x,0.56+y,-0.064); ph.add(l);
+}
+// internals (visible in exploded / x-ray)
+const inner = new THREE.Group(); ph.add(inner);
+const board = new THREE.Mesh(new RoundedBoxGeometry(0.62,0.5,0.01,3,0.02), new THREE.MeshStandardMaterial({color:0x123c2a, roughness:0.5, metalness:0.2})); board.position.set(0,0.45,0); inner.add(board);
+const soc = new THREE.Mesh(new RoundedBoxGeometry(0.14,0.14,0.012,3,0.01), new THREE.MeshStandardMaterial({color:0x202226, metalness:0.8, roughness:0.25, emissive:new THREE.Color(cfg.accent), emissiveIntensity:0.0})); soc.position.set(0.08,0.45,0.009); inner.add(soc);
+const batt = new THREE.Mesh(new RoundedBoxGeometry(0.6,0.86,0.02,3,0.03), new THREE.MeshStandardMaterial({color:0x2a2d33, metalness:0.5, roughness:0.4})); batt.position.set(0,-0.25,0); inner.add(batt);
+inner.visible = (cfg.move==='exploded' || cfg.move==='xray');
+
+const ease = t => t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;            // easeInOutCubic: robot-smooth
+const easeOut = t => 1-Math.pow(1-t,3);
+function pose(t){
+  const u = Math.min(1, Math.max(0, t/cfg.dur)), e = ease(u);
+  let r = 5.0, a = 0, y = 0.15; ph.rotation.set(0,0,0); ph.position.set(0,0,0);
+  frame.position.z=0; back.position.z=-0.032; screen.position.z=0.0305; inner.position.z=0; bump.position.z=-0.045;
+  glassBack.opacity=1; metal.transparent=false; metal.opacity=1; soc.material.emissiveIntensity=0;
+  if (cfg.move==='orbit') { a = -0.9 + 1.8*e; r = 5.0; }
+  else if (cfg.move==='spin_stop') { a = 0; ph.rotation.y = (1-easeOut(u))*Math.PI*2.5 + Math.PI; r = 4.6; }  // spins, settles on the back
+  else if (cfg.move==='light_sweep') { a = 0.35; r = 4.4; }
+  else if (cfg.move==='dolly') { a = 0.25; r = 6.2 - 3.0*e; y = 0.1 + 0.25*e; }
+  else if (cfg.move==='exploded') { a = 1.05; r = 5.4; y=0.35; const s=e*0.42;
+    screen.position.z = 0.0305 + s; frame.position.z = s*0.45; inner.position.z = -s*0.25; back.position.z = -0.032 - s*0.8; bump.position.z = -0.045 - s*0.8; soc.material.emissiveIntensity = 2.2*e; }
+  else if (cfg.move==='xray') { a = Math.PI + 0.35; r = 4.4; glassBack.transparent=true; glassBack.opacity = 1 - 0.85*e; metal.transparent=true; metal.opacity = 1-0.5*e; soc.material.emissiveIntensity = 2.5*e; }
+  cam.position.set(Math.sin(a)*r, y, Math.cos(a)*r); cam.lookAt(0, cfg.move==='dolly'? 0.3*e : 0, 0);
+  const sw = cfg.move==='light_sweep' ? (-2.2 + 4.4*e) : (-1.8 + 3.6*((t*0.35)%1));
+  strip.position.set(sw, 0.6, 1.4); strip.lookAt(0,0,0);
+  R.render(scene, cam);
+}
+const gl = R.getContext(), px = new Uint8Array(4);
+window.renderAt = t => { pose(t); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); };
+window.cfg = cfg; window.ready = true;
+</script></body></html>
