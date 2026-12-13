@@ -1043,7 +1043,10 @@ def spot_ring(m, id, x, y, r, t0, t1, alert=False):
 
 _ICONS = {"reset": '<path d="M78 50a28 28 0 1 1-9-20.6"/><path d="M70 12v19H51"/>',
           "vent": '<path d="M18 32q16-12 32 0t32 0"/><path d="M18 52q16-12 32 0t32 0"/><path d="M18 72q16-12 32 0t32 0"/>',
-          "mic": '<rect x="38" y="10" width="24" height="46" rx="12"/><path d="M26 42v4a24 24 0 0 0 48 0v-4"/><path d="M50 70v18M36 88h28"/>'}
+          "mic": '<rect x="38" y="10" width="24" height="46" rx="12"/><path d="M26 42v4a24 24 0 0 0 48 0v-4"/><path d="M50 70v18M36 88h28"/>',
+          "bolt": '<path d="M56 8L24 56h24l-6 36 34-50H52z"/>',
+          "bell": '<path d="M28 68V46a22 22 0 0 1 44 0v22l8 8H20z"/><path d="M42 84a8 8 0 0 0 16 0"/>',
+          "camera": '<rect x="10" y="28" width="80" height="56" rx="10"/><path d="M34 28l6-12h20l6 12"/><circle cx="50" cy="56" r="15"/>'}
 
 
 def option_tiles(m, id, x, y, opts, times, t_pick, pick, w=250, h=236, gap=20):

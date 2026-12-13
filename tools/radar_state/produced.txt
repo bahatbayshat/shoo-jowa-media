@@ -11,3 +11,4 @@ phone-hole-by-camera-microphone	2026-12-12	R13	2026-12-12T11:43:50Z	https://www.
 neural-engine-35-trillion-ops	2026-12-12	R14	2026-12-12T17:07Z	media 18387648211232003 (permalink at next read)
 dark-mode-battery-myth	2026-12-13	R15	2026-12-13T07:35Z	media 18227016754341700 (permalink at next read)
 gps-without-internet	2026-12-13	R16	2026-12-13T11:34Z	media 18228661201355504 (permalink at next read)
+green-dot-camera-indicator	2026-12-13	R17	2026-12-13T17:07Z	scheduled (publish task trig_01BGeXeatHatxTV5ZxwGh4Qc)
