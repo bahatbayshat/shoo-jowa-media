@@ -917,12 +917,12 @@ def drops_pull(m, id, x, y, t0, t1, n=4, spread=260, color="var(--a)", size=1.0)
     m.use("drops_pull")
 
 
-def verdict_stamp(m, id, x, y, t, text="خطأ", ok=False, s=1.0, hold=None):
+def verdict_stamp(m, id, x, y, t, text="خطأ", ok=False, s=1.0, hold=None, fs=None):
     """A rubber-stamp verdict that slams onto the picture: alert colour for wrong, accent for right. hold = the
     time it leaves again (None: it stays)."""
     col = "var(--a)" if ok else "var(--al)"; w, h, b = int(430 * s), int(210 * s), int(12 * s)
     m.add(f'<div id="{id}" style="position:absolute;left:{x - w // 2}px;top:{y - h // 2}px;width:{w}px;height:{h}px;opacity:0;border:{b}px solid {col};border-radius:{int(34 * s)}px;'
-          f'background:rgba(10,10,12,.66);color:{col};font-size:{int(124 * s)}px;font-weight:700;line-height:{int((h - 2 * b) * 0.93)}px;text-align:center;direction:rtl;'
+          f'background:rgba(10,10,12,.66);color:{col};font-size:{fs or int(124 * s)}px;white-space:nowrap;font-weight:700;line-height:{int((h - 2 * b) * 0.93)}px;text-align:center;direction:rtl;'
           f'box-shadow:0 14px 40px rgba(0,0,0,.55)">{text}</div>',
           [f'tl.fromTo("#{id}",{{opacity:0,scale:2.3,rotation:-16}},{{opacity:1,scale:1,rotation:-7,duration:0.16,ease:"power3.in"}},{t:.3f});',
            f'tl.fromTo("#{id}",{{y:0}},{{y:10,duration:0.05,yoyo:true,repeat:1,ease:"sine.inOut",immediateRender:false}},{t + 0.17:.3f});'])
@@ -1292,3 +1292,75 @@ def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
             d.text((x, y), text, font=f, fill=INK, **kw)
     im.save(out, quality=92)
     return out
+
+
+# ------------------------------------------------------------------ R15 moves (13 Dec: dark mode / brightness)
+def pixel_grid(m, id, x, y, t_in, t_off, cols=9, rows=6, cell=44, off=None):
+    """A macro grid of glowing pixels (each cell three thin R/G/B stripes) that lights up at t_in; at t_off the cells
+    in `off` (a set of (col,row)) go dark one after another, as black OLED pixels switch off."""
+    off = off or {(c, r) for c in range(cols) for r in range(rows) if (c - cols / 2 + .5) ** 2 / 9 + (r - rows / 2 + .5) ** 2 / 4 < 1.1}
+    w, h = cols * cell, rows * cell
+    cells = []
+    for r in range(rows):
+        for c in range(cols):
+            cid = f"{id}c{c}_{r}"
+            stripes = "".join(f'<i style="left:{k * cell // 3 + 3}px;width:{cell // 3 - 6}px;background:{col}"></i>'
+                              for k, col in enumerate(("#ff3b4a", "#33f07a", "#3d7bff")))
+            cells.append(f'<b id="{cid}" class="{id}c" style="left:{c * cell}px;top:{r * cell}px">{stripes}</b>')
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - w // 2}px;top:{y - h // 2}px;width:{w}px;height:{h}px;opacity:0;'
+          f'border-radius:18px;overflow:hidden;background:#050506;box-shadow:0 18px 40px rgba(0,0,0,.6)">{"".join(cells)}</div>',
+          css=f'.{id}c{{position:absolute;width:{cell}px;height:{cell}px}} .{id}c i{{position:absolute;top:4px;bottom:4px;border-radius:3px;opacity:.9;box-shadow:0 0 10px currentColor}}')
+    js = [f'tl.fromTo("#{id}",{{opacity:0,scale:.92}},{{opacity:1,scale:1,duration:.35,ease:"power3.out"}},{t_in:.3f});']
+    order = sorted(off, key=lambda p: (abs(p[0] - cols / 2) + abs(p[1] - rows / 2)))
+    for k, (c, r) in enumerate(order):
+        js.append(f'tl.to("#{id}c{c}_{r}",{{opacity:.04,duration:.12}},{t_off + 0.025 * k:.3f});')
+    m.add(js=js)
+    m.sfx(t_off, tone(420, 0.25, 12), 0.05)
+    m.use("pixel_grid")
+
+
+def brightness_dial(m, id, x, y, t0, t1, frm=100, to=35, label="السطوع"):
+    """A system-style brightness slider (sun icon, track, fill, % readout) that glides from `frm` to `to`."""
+    W = 620
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - W // 2}px;top:{y}px;width:{W}px;height:150px;opacity:0;border-radius:40px;'
+          f'background:rgba(16,16,20,.78);backdrop-filter:blur(6px);box-shadow:0 14px 36px rgba(0,0,0,.55)">'
+          f'<div style="position:absolute;right:34px;top:22px;font-size:40px;font-weight:700;color:var(--ink)">{label}</div>'
+          f'<div id="{id}V" style="position:absolute;left:34px;top:18px;font-size:46px;font-weight:700;color:var(--a);direction:ltr">{frm}%</div>'
+          f'<div style="position:absolute;left:34px;right:34px;top:96px;height:30px;border-radius:15px;background:rgba(242,242,238,.18);overflow:hidden">'
+          f'<div id="{id}F" style="position:absolute;right:0;top:0;bottom:0;width:{frm}%;background:var(--a);border-radius:15px"></div></div></div>')
+    js = [f'tl.fromTo("#{id}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.3,ease:"power3.out"}},{t0 - 0.3:.3f});',
+          f'tl.to("#{id}F",{{width:"{to}%",duration:{t1 - t0:.3f},ease:"power2.inOut"}},{t0:.3f});']
+    steps = 8
+    for k in range(1, steps + 1):
+        js.append(f'tl.set("#{id}V",{{textContent:"{round(frm + (to - frm) * k / steps)}%"}},{t0 + (t1 - t0) * k / steps:.3f});')
+    m.add(js=js)
+    m.use("brightness_dial")
+
+
+def drop_counter(m, id, x, y, t0, t1, a="39–47%", b="3–9%", note="التوفير"):
+    """A big number in the display face that is crushed down to a smaller one: a promise shrinking to its real size."""
+    m.add(f'<div id="{id}" class="disp" style="position:absolute;left:{x - 420}px;top:{y}px;width:840px;text-align:center;opacity:0;color:var(--ink);'
+          f'font-size:210px;line-height:1;direction:ltr;text-shadow:0 10px 30px rgba(0,0,0,.6)"><span id="{id}A">{a}</span>'
+          f'<span id="{id}B" style="position:absolute;left:0;right:0;top:0;opacity:0;color:var(--al)">{b}</span>'
+          f'<div style="font-family:Plex;font-size:52px;font-weight:700;color:var(--as);direction:rtl;margin-top:10px">{note}</div></div>')
+    m.add(js=[f'tl.fromTo("#{id}",{{opacity:0,scale:1.15}},{{opacity:1,scale:1,duration:.3,ease:"power3.out"}},{t0 - 0.3:.3f});',
+              f'tl.to("#{id}A",{{scaleY:.05,opacity:0,transformOrigin:"50% 100%",duration:.28,ease:"power4.in"}},{t1 - 0.28:.3f});',
+              f'tl.fromTo("#{id}B",{{opacity:0,y:-60}},{{opacity:1,y:0,duration:.35,ease:"bounce.out"}},{t1:.3f});'])
+    m.sfx(t1, tone(160, 0.35, 8), 0.08)
+    m.use("drop_counter")
+
+
+def power_meter(m, id, x, y, t0, t1, factor=10, label="استهلاك الشاشة"):
+    """A tall energy bar that drains to 1/factor of its height while a "÷factor" badge stamps in beside it."""
+    H = 520
+    m.add(f'<div id="{id}" style="position:absolute;left:{x - 70}px;top:{y}px;width:140px;height:{H + 90}px;opacity:0">'
+          f'<div style="position:absolute;left:30px;top:0;width:80px;height:{H}px;border-radius:22px;background:rgba(16,16,20,.72);'
+          f'box-shadow:inset 0 0 0 4px rgba(242,242,238,.25)"><div id="{id}F" style="position:absolute;left:8px;right:8px;bottom:8px;'
+          f'height:{H - 16}px;border-radius:16px;background:linear-gradient(0deg,var(--a),#fff)"></div></div>'
+          f'<div style="position:absolute;left:-60px;right:-60px;top:{H + 16}px;text-align:center;font-size:40px;font-weight:700;color:var(--ink)">{label}</div>'
+          f'<div id="{id}X" class="disp" style="position:absolute;left:-230px;top:{H - 170}px;font-size:120px;color:var(--a);opacity:0;direction:ltr">÷{factor}</div></div>')
+    m.add(js=[f'tl.fromTo("#{id}",{{opacity:0,x:40}},{{opacity:1,x:0,duration:.3,ease:"power3.out"}},{t0 - 0.3:.3f});',
+              f'tl.to("#{id}F",{{height:{(H - 16) / factor:.0f},duration:{t1 - t0:.3f},ease:"power2.inOut"}},{t0:.3f});',
+              f'tl.fromTo("#{id}X",{{opacity:0,scale:1.6}},{{opacity:1,scale:1,duration:.3,ease:"back.out(2.5)"}},{t1 - 0.1:.3f});'])
+    m.sfx(t1, tone(900, 0.2, 14), 0.06)
+    m.use("power_meter")

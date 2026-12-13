@@ -123,7 +123,7 @@ def cmd_events(a):
 def main():
     p = argparse.ArgumentParser()
     sp = p.add_subparsers(dest="cmd", required=True)
-    m = sp.add_parser("map"); m.add_argument("curve"); m.add_argument("--reel"); m.add_argument("--offset", type=float, default=0.0); m.add_argument("--top", type=int, default=5)
+    m = sp.add_parser("map"); m.add_argument("curve"); m.add_argument("--reel"); m.add_argument("--offset", type=float, default=0.25); m.add_argument("--top", type=int, default=5)
     sp.add_parser("events")
     a = p.parse_args()
     {"map": cmd_map, "events": cmd_events}[a.cmd](a)

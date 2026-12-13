@@ -52,7 +52,7 @@ def sentences(words):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("reel"); ap.add_argument("--offset", type=float, default=0.0)
+    ap.add_argument("reel"); ap.add_argument("--offset", type=float, default=0.25)  # motionkit Reel lead
     a = ap.parse_args()
     tl = json.load(open(os.path.join(REEL1, a.reel, "timeline.json")))
     words = json.load(open(os.path.join(VOICE, a.reel, "out", "words.json")))
