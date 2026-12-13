@@ -1345,7 +1345,7 @@ def drop_counter(m, id, x, y, t0, t1, a="39–47%", b="3–9%", note="التوف
           f'<div style="font-family:Plex;font-size:52px;font-weight:700;color:var(--as);direction:rtl;margin-top:10px">{note}</div></div>')
     m.add(js=[f'tl.fromTo("#{id}",{{opacity:0,scale:1.15}},{{opacity:1,scale:1,duration:.3,ease:"power3.out"}},{t0 - 0.3:.3f});',
               f'tl.to("#{id}A",{{scaleY:.05,opacity:0,transformOrigin:"50% 100%",duration:.28,ease:"power4.in"}},{t1 - 0.28:.3f});',
-              f'tl.fromTo("#{id}B",{{opacity:0,y:-60}},{{opacity:1,y:0,duration:.35,ease:"bounce.out"}},{t1:.3f});'])
+              f'tl.fromTo("#{id}B",{{opacity:0,y:-60}},{{opacity:1,y:0,duration:.35,ease:"bounce.out",immediateRender:false}},{t1:.3f});'])
     m.sfx(t1, tone(160, 0.35, 8), 0.08)
     m.use("drop_counter")
 
@@ -1364,3 +1364,59 @@ def power_meter(m, id, x, y, t0, t1, factor=10, label="استهلاك الشاش
               f'tl.fromTo("#{id}X",{{opacity:0,scale:1.6}},{{opacity:1,scale:1,duration:.3,ease:"back.out(2.5)"}},{t1 - 0.1:.3f});'])
     m.sfx(t1, tone(900, 0.2, 14), 0.06)
     m.use("power_meter")
+
+
+# ------------------------------------------------------------------ R16 moves (13 Dec: GPS journey)
+def signal_beam(m, id, x0, y0, x1, y1, t0, dur, ms_to=67, unit="ms"):
+    """A pulse that falls from a source point to a receiver along a thin line, with a millisecond readout that counts
+    up to `ms_to` in step with the pulse and a ring burst on arrival (one signal's trip, made visible)."""
+    import math
+    L = math.hypot(x1 - x0, y1 - y0); ang = math.degrees(math.atan2(y1 - y0, x1 - x0))
+    m.add(f'<div style="position:absolute;left:{x0}px;top:{y0 - 3.5:.1f}px;width:{L:.0f}px;height:7px;transform-origin:0 50%;'
+          f'transform:rotate({ang:.2f}deg)"><div id="{id}L" style="position:absolute;left:0;top:0;width:100%;height:100%;'
+          f'transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,rgba(255,255,255,0),var(--a));'
+          f'opacity:.9;box-shadow:0 0 14px var(--a)"></div></div>'
+          f'<div id="{id}P" style="position:absolute;left:{x0 - 22}px;top:{y0 - 22}px;width:44px;height:44px;border-radius:50%;'
+          f'background:radial-gradient(circle,#fff 0 30%,var(--a) 55%,rgba(0,0,0,0) 72%);opacity:0"></div>'
+          f'<div id="{id}R" style="position:absolute;left:{x1 - 90}px;top:{y1 - 90}px;width:180px;height:180px;border-radius:50%;'
+          f'border:6px solid var(--a);opacity:0"></div>'
+          f'<div id="{id}T" class="disp" style="position:absolute;left:{x1 + 40}px;top:{y1 - 150}px;font-size:96px;color:var(--ink);'
+          f'direction:ltr;opacity:0;text-shadow:0 6px 20px rgba(0,0,0,.6)">0 {unit}</div>')
+    js = [f'tl.fromTo("#{id}L",{{scaleX:0}},{{scaleX:1,duration:{dur:.3f},ease:"none"}},{t0:.3f});',
+          f'tl.fromTo("#{id}P",{{opacity:1,x:0,y:0}},{{opacity:1,x:{x1 - x0},y:{y1 - y0},duration:{dur:.3f},ease:"none",immediateRender:false}},{t0:.3f});',
+          f'tl.to("#{id}P",{{opacity:0,duration:.1}},{t0 + dur:.3f});',
+          f'tl.fromTo("#{id}R",{{opacity:1,scale:.2}},{{opacity:0,scale:1.6,duration:.6,ease:"power2.out",immediateRender:false}},{t0 + dur:.3f});',
+          f'tl.to("#{id}T",{{opacity:1,duration:.15}},{t0:.3f});']
+    steps = 10
+    for k in range(1, steps + 1):
+        js.append(f'tl.set("#{id}T",{{textContent:"{round(ms_to * k / steps)} {unit}"}},{t0 + dur * k / steps:.3f});')
+    m.add(js=js)
+    m.sfx(t0 + dur, tone(1200, 0.18, 16), 0.05)
+    m.use("signal_beam")
+
+
+def range_rings(m, id, sats, target, t0, stagger=0.45, grow=0.8):
+    """Satellite dots, each growing a range circle whose radius is its distance to `target`; the circles meet in one
+    point, where a pin drops (trilateration, drawn)."""
+    import math
+    tx, ty = target
+    parts = []
+    for k, (sx, sy) in enumerate(sats):
+        r = math.hypot(tx - sx, ty - sy)
+        parts.append(f'<circle id="{id}c{k}" cx="{sx}" cy="{sy}" r="{r:.0f}" fill="none" stroke="var(--a)" stroke-width="5" '
+                     f'stroke-dasharray="14 12" opacity="0"/>'
+                     f'<circle id="{id}d{k}" cx="{sx}" cy="{sy}" r="16" fill="#fff" opacity="0"/>')
+    m.add(f'<svg id="{id}" class="g" style="left:0;top:0" width="1080" height="1920" viewBox="0 0 1080 1920">{"".join(parts)}'
+          f'<g id="{id}pin" opacity="0"><circle cx="{tx}" cy="{ty}" r="22" fill="var(--a)"/>'
+          f'<circle cx="{tx}" cy="{ty}" r="44" fill="none" stroke="#fff" stroke-width="5"/></g></svg>')
+    js = [f'tl.set("#{id}",{{opacity:1}},{t0:.3f});']
+    for k in range(len(sats)):
+        t = t0 + k * stagger
+        js += [f'tl.fromTo("#{id}d{k}",{{opacity:0,scale:.2,transformOrigin:"50% 50%"}},{{opacity:1,scale:1,duration:.2,immediateRender:false}},{t:.3f});',
+               f'tl.fromTo("#{id}c{k}",{{opacity:.95,scale:0,svgOrigin:"{sats[k][0]} {sats[k][1]}"}},'
+               f'{{opacity:.95,scale:1,duration:{grow:.2f},ease:"power2.out",immediateRender:false}},{t + 0.05:.3f});']
+    tp = t0 + (len(sats) - 1) * stagger + grow + 0.05
+    js += [f'tl.fromTo("#{id}pin",{{opacity:0,y:-60}},{{opacity:1,y:0,duration:.35,ease:"bounce.out",immediateRender:false}},{tp:.3f});']
+    m.add(js=js)
+    m.sfx(tp + 0.2, tone(700, 0.25, 10), 0.06)
+    m.use("range_rings")
