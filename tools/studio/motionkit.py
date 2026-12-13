@@ -39,6 +39,9 @@ _rng = np.random.default_rng(10)
 
 FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
 FONTS = {"bold": "IBMPlexSansArabic-Bold.ttf", "semibold": "IBMPlexSansArabic-SemiBold.ttf", "medium": "IBMPlexSansArabic-Medium.ttf"}
+# type v3 (13 Dec): display face for the cover hinge word, one-word slams and spec numbers; captions stay Plex.
+# Firjar (OFL 1.1, Mestaratype / Yazeed Omar, variable wght 100-800, wdth 75-125). Baha has the final say on the family.
+DISPLAY = {"file": "Firjar-VF.ttf", "src": "firjar/Firjar-VF.ttf", "wght": 800, "wdth": 112}
 INK, DARK = "#f2f2ee", "#0a0a0c"
 CAP_PX = 100                                   # caption size; the line pitch is 1.3 x this
 CAP_LH = round(CAP_PX * 1.3)
@@ -50,6 +53,8 @@ BASE_CSS = """
 @font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-Medium.ttf"); font-weight: 100 500; }
 @font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-SemiBold.ttf"); font-weight: 600; }
 @font-face { font-family: "Plex"; src: url("assets/fonts/IBMPlexSansArabic-Bold.ttf"); font-weight: 700 1000; }
+@font-face { font-family: "Display"; src: url("assets/fonts/Firjar-VF.ttf"); font-weight: 100 800; font-stretch: 75% 125%; }
+.disp { font-family: "Display", "Plex", sans-serif; font-variation-settings: "wght" 800, "wdth" 112; }
 :root { --a: __A__; --as: __AS__; --al: __AL__; --ar: __AR__; --alr: __ALR__; --ink: #f2f2ee; --c: #0a0a0c; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--c); }
@@ -307,6 +312,8 @@ class Reel:
         for f in FONTS.values():
             if not os.path.exists(f"{self.HF}/assets/fonts/{f}"):
                 shutil.copy(f"{FONTS_DIR}/{f}", f"{self.HF}/assets/fonts/{f}")
+        if not os.path.exists(f"{self.HF}/assets/fonts/{DISPLAY['file']}"):
+            shutil.copy(f"{FONTS_DIR}/{DISPLAY['src']}", f"{self.HF}/assets/fonts/{DISPLAY['file']}")
 
     # -- sound
     def sfx(self, at, sig, gain=1.0, pan=0.0):
@@ -1239,8 +1246,10 @@ def compare_bars(m, id, x, y, rows, times, w=820):
 # ------------------------------------------------------------------ cover
 def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
     """Cover image 1080x1920: one darkened frame of a clip plus the topic question, nothing else.
-    lines = [(text, font_size, "ink" | "accent"), ...] stacked and centred. An "ink" line is light text with a soft
-    shadow; an "accent" line is dark text on a marker of the reel's accent colour (type system v2, no outlines).
+    lines = [(text, font_size, "ink" | "accent" | "display"), ...] stacked and centred. An "ink" line is light text with a
+    soft shadow; an "accent" line is dark text on a marker of the reel's accent colour (type system v2, no outlines);
+    a "display" line is the hinge word in the display face (Firjar 800/112) on the accent marker (rubric v1.1:
+    question in Plex, only the hinge word in the display face, about 200 px).
     cy = the vertical centre of the text block (920 = middle; move it away from the subject of the frame)."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
     m.ensure_fonts()
@@ -1249,23 +1258,32 @@ def cover(m, clip, t, lines, out=None, dim=0.5, cy=920):
     im = ImageEnhance.Brightness(Image.open(tmp).convert("RGB").resize((1080, 1920))).enhance(dim)
     shade = Image.new("L", (1, 1920)); shade.putdata([int(150 * max(0, 1 - abs(y - cy - 40) / 760)) for y in range(1920)])
     im.paste(Image.new("RGB", (1080, 1920), (6, 6, 10)), (0, 0), shade.resize((1080, 1920)))
-    font = lambda size: ImageFont.truetype(f"{m.HF}/assets/fonts/{FONTS['bold']}", size)
+    def font(size, kind="ink"):
+        if kind == "display":
+            f = ImageFont.truetype(f"{m.HF}/assets/fonts/{DISPLAY['file']}", size)
+            axes = {a["name"] if isinstance(a.get("name"), str) else a["name"].decode(): a for a in f.get_variation_axes()}
+            vals = [DISPLAY["wdth"] if "idth" in n else DISPLAY["wght"] for n in axes]
+            f.set_variation_by_axes(vals)
+            return f
+        return ImageFont.truetype(f"{m.HF}/assets/fonts/{FONTS['bold']}", size)
     kw = dict(direction="rtl", language="ar")
-    adv = lambda size, kind: int(size * (1.72 if kind == "accent" else 1.36))
+    adv = lambda size, kind: int(size * (1.72 if kind in ("accent", "display") else 1.36))
     total = sum(adv(s, k) for _, s, k in lines); y0 = cy - total // 2
     d = ImageDraw.Draw(im)
     rows, y = [], y0
     for text, size, kind in lines:
-        f = font(size); w = d.textlength(text, font=f, **kw)
+        f = font(size, kind); w = d.textlength(text, font=f, **kw)
+        while w + 2 * int(size * 0.26) > 880 and size > 60:   # keep every line inside x 100-980 (grid and app safe zone)
+            size = int(size * 0.94); f = font(size, kind); w = d.textlength(text, font=f, **kw)
         rows.append((text, f, size, kind, (1080 - w) / 2, y, w)); y += adv(size, kind)
     soft = Image.new("RGBA", im.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(soft)
     for text, f, size, kind, x, y, w in rows:
-        if kind != "accent":
+        if kind not in ("accent", "display"):
             ds.text((x, y + 8), text, font=f, fill=(0, 0, 0, 215), **kw)
     im.paste(soft.filter(ImageFilter.GaussianBlur(16)), (0, 0), soft.filter(ImageFilter.GaussianBlur(16)))
     d = ImageDraw.Draw(im)
     for text, f, size, kind, x, y, w in rows:
-        if kind == "accent":
+        if kind in ("accent", "display"):
             l, t0, r, b0 = d.textbbox((x, y), text, font=f, **kw)
             px, py = int(size * 0.26), int(size * 0.20)
             d.rounded_rectangle([l - px, t0 - py, r + px, b0 + py], radius=int(size * 0.2), fill=m.A)
