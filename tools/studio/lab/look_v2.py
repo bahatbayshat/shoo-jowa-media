@@ -419,8 +419,11 @@ def sfx_to_reel(m, t, sig, gain=1.0, pan=0.0):
 def grade_clips(assets, names, hald, **kw):
     """Grade prepared clips in place (assets/<name>.mp4), after mk.prep_clips. ~3.3 s of CPU per second of footage."""
     for n in names:
-        src = f"{assets}/{n}.mp4"; tmp = f"{assets}/{n}.v2tmp.mp4"
+        src = f"{assets}/{n}.mp4"; tmp = f"{assets}/{n}.v2tmp.mp4"; mark = f"{assets}/{n}.v2graded"
+        if os.path.exists(mark) and open(mark).read() == f"{os.path.getsize(src)}":
+            continue                                  # already graded and not re-cut since (a re-run never grades twice)
         grade(src, tmp, hald, **kw); os.replace(tmp, src)
+        open(mark, "w").write(f"{os.path.getsize(src)}")
 
 
 def upgrade(hf, extra_videos=(), drop_flash=True, accent=None):
