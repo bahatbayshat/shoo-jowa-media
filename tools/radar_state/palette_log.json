@@ -30,5 +30,21 @@
  {
   "reel": "R14",
   "palette": "ion-cyan"
+ },
+ {
+  "reel": "R15",
+  "palette": "ultraviolet"
+ },
+ {
+  "reel": "R16",
+  "palette": "solar-amber"
+ },
+ {
+  "reel": "R17",
+  "palette": "magenta-pulse"
+ },
+ {
+  "reel": "R18",
+  "palette": "ion-cyan"
  }
 ]

@@ -9,7 +9,7 @@ caption: no engagement asks, at most 5 hashtags (Instagram limit since Dec 2025)
 import argparse, json, re, subprocess, sys
 import cv2, numpy as np
 
-ASK = re.compile(r"(?i)(أرسل|ارسل|شارك|تابع|علّق|علق|منشن|اكتب لنا|احفظ|لايك|share this|send (it|this) to|follow (us|for)|"
+ASK = re.compile(r"(?i)(أرسل|ارسل|شارك|تابع(?!ة)|علّق|علق|منشن|اكتب لنا|احفظ|لايك|share this|send (it|this) to|follow (us|for)|"
                  r"comment below|tag a friend|link in bio|#juwwa)")
 
 
