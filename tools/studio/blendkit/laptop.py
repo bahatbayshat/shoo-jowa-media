@@ -192,6 +192,7 @@ if True:
     key_l = area((-3.4, 1.8, 3.6), None, 0.5, 5.0, 150, (0.93, 0.97, 1.0))
     rim = area((2.8, 3.4, 1.7), None, 0.25, 4.0, 110, tuple(0.55 + 0.45*c for c in ACC))
     top = area((0.2, -0.8, 4.6), None, 3.2, 0.35, 55)
+    for o_ in (key_l, rim, top): o_.visible_camera = False            # lamps never appear in the picture
 
 cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); COL.objects.link(co); S.camera = co
 cam.sensor_fit = "VERTICAL"; cam.sensor_height = 36

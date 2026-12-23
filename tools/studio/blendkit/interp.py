@@ -1,6 +1,7 @@
 """In-between frames for sparse Cycles renders. frames may be unevenly spaced (render densely where the move is fast, sparsely
 where it is slow). Bidirectional DIS optical flow, warped and blended by time.
-from interp import make; make("/dir/f_", src_fps=15, out="clip.mov", out_dur=4.9, reverse=False, skip=0)"""
+from interp import make; make("/dir/f_", src_fps=15, out="clip.mov", out_dur=4.9, reverse=False, skip=0)
+warp(t_out, out_dur, span) -> source second: real speed for an action, slower for its tail."""
 import glob, re, subprocess, cv2, numpy as np
 
 
@@ -10,7 +11,7 @@ def _mid(a, b, fab, fba, u, gx, gy):
     return cv2.addWeighted(wa, 1 - u, wb, u, 0)
 
 
-def make(prefix, src_fps, out, out_dur, reverse=False, skip=0, size=(1080, 1920), fps=30, crf=12):
+def make(prefix, src_fps, out, out_dur, reverse=False, skip=0, size=(1080, 1920), fps=30, crf=12, warp=None):
     fs = sorted(glob.glob(prefix + "[0-9]*.jpg")); idx = [int(re.search(r"(\d+)\.jpg$", f).group(1)) for f in fs]
     keep = [(i, f) for i, f in zip(idx, fs) if i >= skip]; idx = [i for i, _ in keep]; fs = [f for _, f in keep]
     t = np.array(idx, float) / src_fps; t -= t[0]; span = t[-1]; n = round(out_dur * fps)
@@ -19,7 +20,7 @@ def make(prefix, src_fps, out, out_dur, reverse=False, skip=0, size=(1080, 1920)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-vf",
                           f"scale={size[0]}:{size[1]}:flags=lanczos,unsharp=5:5:0.5:3:3:0.0", "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     for k in range(n):
-        s = span * k / (n - 1); s = span - s if reverse else s
+        s = span * k / (n - 1) if warp is None else min(span, max(0.0, float(warp(k / fps, out_dur, span)))); s = span - s if reverse else s
         j = min(int(np.searchsorted(t, s, "right")) - 1, len(t) - 2); u = float((s - t[j]) / (t[j + 1] - t[j]))
         for q in (j, j + 1):
             if q not in im: im[q] = cv2.imread(fs[q])
