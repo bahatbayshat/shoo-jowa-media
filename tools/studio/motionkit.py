@@ -319,7 +319,7 @@ class Reel:
     def sfx(self, at, sig, gain=1.0, pan=0.0):
         self._sfx.append((at, sig, gain, pan))
 
-    def mix(self, whisper=None, whisper_boost=0.19, music_gain=0.40, seed_whoosh=True):
+    def mix(self, whisper=None, whisper_boost=0.19, music_gain=0.40, seed_whoosh=True, fx_duck=0.0):
         T, V = self.T, self.V
         def load(p):
             x, sr = sf.read(p)
@@ -352,6 +352,11 @@ class Reel:
             if 0 <= a < N:
                 s = sig[: N - a] * gain
                 fx[a:a + len(s), 0] += s * (1 - max(0, pan)); fx[a:a + len(s), 1] += s * (1 + min(0, pan))
+        if fx_duck:                       # the 300-3400 Hz part of the effects steps back while a word is spoken; lows and air stay
+            band = sosfilt(butter(2, [300, 3400], "band", fs=SR, output="sos"), fx, axis=0)
+            ve = np.clip(env / 0.035, 0, 1); q = int(0.06 * SR)
+            ve = np.convolve(np.pad(ve, (q // 2, q - 1 - q // 2), mode="edge"), np.ones(q) / q, mode="valid")
+            fx = fx - band * (fx_duck * ve)[:, None]
         pre = f"{self.HF}/assets/mix_pre.wav"
         sf.write(pre, voice + music + fx, SR)
         msg = subprocess.run(["ffmpeg", "-hide_banner", "-i", pre, "-af", "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"],

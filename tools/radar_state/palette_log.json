@@ -46,5 +46,13 @@
  {
   "reel": "R18",
   "palette": "ion-cyan"
+ },
+ {
+  "reel": "R19",
+  "palette": "rose-gold"
+ },
+ {
+  "reel": "R20",
+  "palette": "rose-gold"
  }
 ]
